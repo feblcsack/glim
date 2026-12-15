@@ -22,6 +22,8 @@ enum Snapshot {
             ("open-focus", { $0.open = true; $0.page = .timer }),
             ("open-tasks", { $0.open = true; $0.page = .tasks }),
             ("open-calendar", { $0.open = true; $0.page = .calendar }),
+            ("open-timeline", { $0.open = true; $0.page = .calendar; $0.calendar.viewMode = "timeline" }),
+            ("open-calendar-marks", { $0.open = true; $0.page = .calendar; $0.calendar.focus = Calendar.current.startOfDay(for: .now.addingTimeInterval(86400)) }),
             ("open-devices", { $0.open = true; $0.page = .devices }),
             ("open-harbor", { $0.open = true; $0.page = .harbor }),
             ("open-agents", { $0.open = true; $0.page = .agents }),

@@ -200,6 +200,8 @@ final class CalendarService: ObservableObject {
     /// When the calendars were last asked to sync, for the Refresh button.
     @Published private(set) var lastSynced: Date?
     @Published private(set) var syncing = false
+    /// Which view the Calendar page shows: day, month or timeline.
+    @Published var viewMode = "day"
     @Published private(set) var remindersAllowed = false
     @Published var style: CalendarStyle = Store.loadCodable("calendar-style.json", as: CalendarStyle.self) ?? CalendarStyle() {
         didSet { Store.saveCodable("calendar-style.json", style) }
@@ -310,7 +312,7 @@ final class CalendarService: ObservableObject {
 
     private func loadDue() {
         guard remindersAllowed else { return }
-        let end = Calendar.current.date(byAdding: .day, value: 7, to: .now)!
+        let end = Calendar.current.date(byAdding: .day, value: 120, to: .now)!
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: end, calendars: nil)
         store.fetchReminders(matching: predicate) { [weak self] found in
             let items = (found ?? []).compactMap { r -> DueItem? in

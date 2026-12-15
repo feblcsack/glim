@@ -13,6 +13,63 @@ struct InboxItem: Identifiable, Equatable {
     let title: String
     let body: String
     let date: Date
+
+    /// From a mail app (or a Gmail/Outlook web app), so it can be read in the Email section.
+    var isMail: Bool { NotificationReader.isMail(bundle: bundle, app: app) }
+}
+
+/// Silencing the notch for other apps' notifications: everything for a while, or one app for good. Muted ones still
+/// land in the Inbox, they only stop popping out of the notch and making a sound.
+final class NotificationMute: ObservableObject {
+    static let shared = NotificationMute()
+    private let defaults = UserDefaults.standard
+
+    /// Everything is muted until this moment (distantFuture: until unmuted).
+    @Published private(set) var until: Date? {
+        didSet { defaults.set(until?.timeIntervalSince1970 ?? 0, forKey: "muteUntil") }
+    }
+    @Published private(set) var apps: [String] {
+        didSet { defaults.set(apps, forKey: "mutedApps") }
+    }
+    /// Mail alone, for when the rest should still come through.
+    @Published var mail: Bool {
+        didSet { defaults.set(mail, forKey: "muteMail") }
+    }
+
+    private init() {
+        let t = defaults.double(forKey: "muteUntil")
+        until = t > Date().timeIntervalSince1970 ? Date(timeIntervalSince1970: t) : nil
+        apps = defaults.stringArray(forKey: "mutedApps") ?? []
+        mail = defaults.bool(forKey: "muteMail")
+    }
+
+    var allMuted: Bool {
+        if let until, until > .now { return true }
+        return false
+    }
+
+    func isMuted(_ item: InboxItem) -> Bool {
+        allMuted || apps.contains(item.bundle) || (mail && item.isMail)
+    }
+
+    func mute(for minutes: Int?) {
+        until = minutes.map { Date().addingTimeInterval(Double($0) * 60) } ?? .distantFuture
+    }
+
+    func untilTomorrow() {
+        until = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Calendar.current.date(byAdding: .day, value: 1, to: .now)!)
+    }
+
+    func unmute() { until = nil }
+
+    func toggle(app bundle: String) {
+        if apps.contains(bundle) { apps.removeAll { $0 == bundle } } else { apps.append(bundle) }
+    }
+
+    var label: String {
+        guard let until, until > .now else { return "" }
+        return until == .distantFuture ? "Muted until you unmute" : "Muted until " + until.formatted(date: .omitted, time: .shortened)
+    }
 }
 
 final class NotificationReader: ObservableObject {
@@ -132,6 +189,17 @@ final class NotificationReader: ObservableObject {
         let heading = [title, subtitle].filter { !$0.isEmpty }.joined(separator: " · ")
         return InboxItem(id: id, bundle: bundle, app: appName(bundle), title: heading, body: body,
                          date: Date(timeIntervalSinceReferenceDate: delivered))
+    }
+
+    private static let mailBundles: Set<String> = [
+        "com.apple.mail", "com.microsoft.Outlook", "com.readdle.smartemail-Mac", "com.airmailapp.airmail2", "it.bloop.airmail2",
+        "ch.protonmail.desktop", "com.superhuman.electron", "com.freron.MailMate", "com.mimestream.Mimestream", "com.google.Gmail",
+    ]
+
+    static func isMail(bundle: String, app: String) -> Bool {
+        if mailBundles.contains(bundle) { return true }
+        let name = app.lowercased()
+        return name.contains("mail") || name.contains("outlook") || name.contains("superhuman")
     }
 
     static func appName(_ bundle: String) -> String {

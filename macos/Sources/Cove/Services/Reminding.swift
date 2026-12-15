@@ -40,6 +40,8 @@ struct ReminderPrefs: Codable, Equatable {
     var volume = 0.8
     /// Extra "before" times the user made, in minutes, kept as chips beside the usual ones.
     var customLeads: [Int] = []
+    /// The kinds of reminder whose wide card is off (they show as a small alert): care, calendar, reminders, bottles, timer.
+    var narrow: [String] = []
 
     init() {}
     // Older files lack the newer keys: each falls back to its default.
@@ -51,8 +53,9 @@ struct ReminderPrefs: Codable, Equatable {
         stay = try c.decodeIfPresent(Int.self, forKey: .stay) ?? 40
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? 0.8
         customLeads = try c.decodeIfPresent([Int].self, forKey: .customLeads) ?? []
+        narrow = try c.decodeIfPresent([String].self, forKey: .narrow) ?? []
     }
-    private enum Keys: String, CodingKey { case leads, alarm, snooze, stay, volume, customLeads }
+    private enum Keys: String, CodingKey { case leads, alarm, snooze, stay, volume, customLeads, narrow }
 }
 
 final class ReminderCenter: ObservableObject {
@@ -84,6 +87,10 @@ struct TaskMeta: Codable, Equatable {
     var priority = 0
     /// Its own "remind me before", in minutes; nil follows the settings.
     var leads: [Int]?
+    /// When the deadline was first set: where a task's bar starts on the Calendar's timeline.
+    var since: Date?
+    /// A to-do planned for a day (no time), so the Calendar shows it there.
+    var day: Date?
 }
 
 /// What a task carries besides its title: the core's list has none of it, so it is kept beside it, by task id.
@@ -98,7 +105,9 @@ final class TaskMetaStore: ObservableObject {
     func set(_ id: UInt64, _ change: (inout TaskMeta) -> Void) {
         var m = meta(id)
         change(&m)
-        all[id] = (m.deadline == nil && m.priority == 0 && m.leads == nil) ? nil : m
+        if m.deadline != nil, m.since == nil { m.since = .now }
+        if m.deadline == nil { m.since = nil }
+        all[id] = (m.deadline == nil && m.priority == 0 && m.leads == nil && m.day == nil) ? nil : m
         save()
     }
 

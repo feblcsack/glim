@@ -3,6 +3,14 @@
 Glim's releases (Glim was called Cove until 1.0.0).
 
 
+## 1.1.4 · 15 Dec 2026
+
+- Calendar: deadlines, tasks and to-dos now show. They were saved but never drawn, so only events appeared. They are on the day's list, the week strip, the month and the day's arc (a flag at the hour), with a tick to finish them. A to-do added from the Calendar is planned for that day. Deadlines are read 120 days ahead.
+- Calendar: a Timeline view (the chart button, top right) lays out two weeks from when to when: events as bars, tasks as bars from when the deadline was set to the deadline, deadlines as flags, to-dos as dots, and a line for now.
+- Reminders: the wide card can be switched off for each kind (events and tasks, reminders, bottles, care, timer) in Settings → Day → Reminders. Off gives a small alert; the alarm still sounds.
+- Notifications: mute everything for 30 min, 1 h, 3 h, until tomorrow or until you unmute; mute one app from its row; mute email alone. Muted ones stay in the Inbox.
+- Inbox: an Email section for notifications from mail apps (Mail, Outlook, Spark, Gmail and the like), with a reader that shows the sender, subject and the start of the message as the notification carries it.
+
 ## 1.1.3 · 15 Dec 2026
 
 - A bottle that washes up is held out like a reminder: Glim big, the note you left yourself, Done and Snooze, and the alarm.

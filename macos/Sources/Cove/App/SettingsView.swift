@@ -326,6 +326,17 @@ struct DaySettings: View {
                 }
             }
             Section("Reminders") {
+                Text("The wide card, where Glim stretches the notch and holds the reminder out, can be switched off for each kind. Off: a small alert, and the alarm still sounds.").font(.footnote).foregroundStyle(.secondary)
+                ForEach([("calendar", "Events and task deadlines"), ("reminders", "Reminders you set"), ("bottles", "Bottles that wash up"),
+                         ("care", "Water, rest, weather"), ("timer", "Focus timer ending")], id: \.0) { group, name in
+                    Toggle("Wide card: \(name)", isOn: Binding(
+                        get: { !model.remind.prefs.narrow.contains(group) },
+                        set: { on in
+                            if on { model.remind.prefs.narrow.removeAll { $0 == group } }
+                            else if !model.remind.prefs.narrow.contains(group) { model.remind.prefs.narrow.append(group) }
+                        }))
+                }
+                Divider()
                 Text("How long before an event or a task's deadline Glim speaks up. Each event can have its own in its details.").font(.footnote).foregroundStyle(.secondary)
                 LeadChips(leads: Binding(get: { model.remind.prefs.leads }, set: { model.remind.prefs.leads = $0 }))
                 Picker("Sound", selection: Binding(get: { model.remind.prefs.alarm }, set: { model.remind.prefs.alarm = $0 })) {

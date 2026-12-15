@@ -12,6 +12,8 @@ struct DayArc: View {
     var day: Date = .now
     var events: [DayEvent] = []
     var category: (DayEvent) -> EventCategory = { _ in EventCategory.defaults[0] }
+    var marks: [Mark] = []
+    var markCategory: (Mark) -> EventCategory = { _ in EventCategory.defaults[2] }
     var sunrise: Date?
     var sunset: Date?
 
@@ -47,6 +49,16 @@ struct DayArc: View {
                     ForEach(events.filter { !$0.allDay }) { e in
                         let c = category(e)
                         CategoryMark(category: c, size: 8).position(point(e.start))
+                    }
+                    // A deadline sits on the arc at its hour, lifted so it does not hide an event; a to-do has no hour.
+                    ForEach(marks.filter { $0.timed && cal.isDate($0.end, inSameDayAs: day) }) { m in
+                        let p = point(m.end)
+                        ZStack {
+                            Circle().fill(Tokens.ink1).frame(width: 15, height: 15)
+                            Image(systemName: m.kind == .deadline ? "flag.fill" : "checklist").font(.system(size: 8))
+                                .foregroundStyle(Color(hex: markCategory(m).color))
+                        }
+                        .position(x: p.x, y: p.y - 11)
                     }
                     let now = context.date
                     let isToday = cal.isDate(day, inSameDayAs: now)
@@ -168,7 +180,7 @@ struct TodayPage: View {
                 }
                 .onTapGesture { model.go(to: .weather) }
                 Card(title: "Due this week") {
-                    let due = model.calendar.due.prefix(3)
+                    let due = model.calendar.due.filter { $0.due < .now.addingTimeInterval(7 * 86400) }.prefix(3)
                     if due.isEmpty {
                         Text(model.calendar.remindersAllowed ? "Nothing due. Lean back, but not too far" : "Allow Reminders to see what is due")
                             .font(CoveType.ui(Tokens.Size.sm)).secondaryText()
@@ -293,7 +305,6 @@ struct RainChart: View {
 
 struct CalendarPage: View {
     @EnvironmentObject var model: IslandModel
-    @State private var month = false
     @State private var legend = false
     @State private var title = ""
     @State private var start = Calendar.current.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? .now
@@ -301,6 +312,13 @@ struct CalendarPage: View {
     @State private var categoryID = "event"
     @State private var adding: AddKind?
     @State private var due = Date()
+
+    enum Mode: String, CaseIterable { case day, month, timeline }
+    private var mode: Mode {
+        get { Mode(rawValue: model.calendar.viewMode) ?? .day }
+        nonmutating set { model.calendar.viewMode = newValue.rawValue }
+    }
+    private var month: Bool { mode == .month }
 
     var body: some View {
         let cal = Calendar.current
@@ -318,22 +336,38 @@ struct CalendarPage: View {
                 RefreshButton()
                 IconButton(symbol: "info.circle", size: 13, label: "What the colours mean") { legend.toggle() }
                     .popover(isPresented: $legend, arrowEdge: .bottom) { Legend().environmentObject(model) }
-                IconButton(symbol: month ? "rectangle.split.3x1" : "calendar", size: 13, label: month ? "Show one week" : "Show the month") { month.toggle() }
+                HStack(spacing: 2) {
+                    ForEach([(Mode.day, "sun.max", "The day"), (.month, "calendar", "The month"), (.timeline, "chart.bar.xaxis", "Timeline, from when to when")], id: \.0) { m, symbol, label in
+                        Button { Sounds.play(.tap); mode = m } label: {
+                            Image(systemName: symbol).font(.system(size: 11))
+                                .foregroundStyle(mode == m ? Tokens.accentInk : Tokens.textSecondary)
+                                .frame(width: 26, height: 24)
+                                .background(RoundedRectangle(cornerRadius: 7).fill(mode == m ? Accent.now : .clear))
+                        }
+                        .buttonStyle(.plain).help(label)
+                    }
+                }
+                .padding(2).background(RoundedRectangle(cornerRadius: 9).fill(Tokens.ink2))
             }
             if !model.calendar.allowed {
                 Empty(text: "Allow Glim to see your calendars in System Settings → Privacy & Security → Calendars")
             } else if month {
                 MonthView()
+            } else if mode == .timeline {
+                RangeTimeline { day in model.calendar.focus = Calendar.current.startOfDay(for: day); mode = .day }
+                adder
             } else {
                 DaySummary(day: focus)
                 WeekStrip()
                 HStack(alignment: .top, spacing: 12) {
                     let events = model.calendar.events(on: focus)
+                    let marks = model.marks(on: focus)
                     ZStack {
                         DayArc(day: focus, events: events, category: model.calendar.category(for:),
+                               marks: marks, markCategory: model.category(for:),
                                sunrise: cal.isDateInToday(focus) ? model.weather.now?.sunrise : nil,
                                sunset: cal.isDateInToday(focus) ? model.weather.now?.sunset : nil)
-                        if events.isEmpty {
+                        if events.isEmpty && marks.isEmpty {
                             VStack(spacing: 2) {
                                 Text(cal.isDateInToday(focus) ? "Nothing on today" : "\(focus.formatted(.dateTime.weekday(.wide))) is wide open")
                                     .font(CoveType.ui(Tokens.Size.md, .medium)).primaryText()
@@ -345,6 +379,7 @@ struct CalendarPage: View {
                     .frame(width: 300, height: 96)
                     ScrollView {
                         VStack(spacing: 2) {
+                            ForEach(marks) { m in MarkRow(mark: m, day: focus) }
                             ForEach(events) { e in EventRow(event: e) }
                         }
                     }
@@ -461,9 +496,13 @@ struct CalendarPage: View {
         case .task:
             addTask(t, due: due)
         case .todo:
+            let before = Set(model.todo.items.map(\.id))
             model.todo.run("add", ["title": t])
+            if let made = model.todo.items.first(where: { !before.contains($0.id) }) {
+                model.taskMeta.set(made.id) { $0.day = cal.startOfDay(for: model.calendar.focus) }
+            }
             title = ""
-            model.say("Added to your to-dos", t, mood: .happy)
+            model.say("Added to your to-dos", "\(t), on \(model.calendar.focus.formatted(.dateTime.weekday(.wide).day().month()))", mood: .happy)
         }
     }
 
@@ -504,7 +543,8 @@ struct WeekStrip: View {
                             .frame(width: 26, height: 22)
                             .background(Capsule().fill(today ? Accent.now : .clear))
                         HStack(spacing: 2) {
-                            ForEach(Array(events.prefix(4))) { e in CategoryMark(category: model.calendar.category(for: e), size: 5) }
+                            ForEach(Array(events.prefix(3))) { e in CategoryMark(category: model.calendar.category(for: e), size: 5) }
+                            ForEach(Array(model.marks(on: day).prefix(2))) { m in CategoryMark(category: model.category(for: m), size: 5) }
                         }
                         .frame(height: 5)
                     }
@@ -581,7 +621,8 @@ struct MonthView: View {
                             .frame(width: 22, height: 18)
                             .background(Capsule().fill(cal.isDateInToday(day) ? Accent.now : .clear))
                         HStack(spacing: 2) {
-                            ForEach(Array(events.prefix(3))) { e in CategoryMark(category: model.calendar.category(for: e), size: 5) }
+                            ForEach(Array(events.prefix(2))) { e in CategoryMark(category: model.calendar.category(for: e), size: 5) }
+                            ForEach(Array(model.marks(on: day).prefix(2))) { m in CategoryMark(category: model.category(for: m), size: 5) }
                         }
                         Spacer(minLength: 0)
                     }
@@ -1065,8 +1106,8 @@ struct DaySummary: View {
         let cal = Calendar.current
         let events = model.calendar.events(on: day).filter { !$0.allDay }
         let upcoming = events.filter { $0.end > .now || !cal.isDateInToday(day) }
-        let due = model.calendar.due.filter { cal.isDate($0.due, inSameDayAs: day) }
-        let week = model.calendar.due.filter { $0.due > .now && $0.due < .now.addingTimeInterval(7 * 86400) }
+        let due = model.marks.filter { cal.isDate($0.end, inSameDayAs: day) && $0.kind != .todo }
+        let week = model.marks.filter { $0.kind != .todo && $0.end > .now && $0.end < .now.addingTimeInterval(7 * 86400) }
         let busy = events.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) } / 3600
         HStack(spacing: 6) {
             chip("calendar", "\(events.count) event\(events.count == 1 ? "" : "s")", Accent.now)

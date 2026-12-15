@@ -112,6 +112,7 @@ struct BehaviourSettings: View {
             Section {
                 Toggle("Bring other apps' notifications to Glim", isOn: $settings.glimNotifications)
                 if settings.glimNotifications {
+                    MuteControls()
                     HStack {
                         Button("Allow Full Disk Access…") { NotificationReader.openFullDiskAccess() }
                         Button("Notification settings…") { NotificationReader.openNotificationSettings() }
@@ -189,5 +190,35 @@ extension Color {
     var hexString: String {
         let c = NSColor(self).usingColorSpace(.sRGB) ?? .white
         return String(format: "#%02X%02X%02X", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
+    }
+}
+
+
+/// Mute for a while, mute mail, and which apps are muted, in Settings.
+struct MuteControls: View {
+    @ObservedObject var mute = NotificationMute.shared
+
+    var body: some View {
+        HStack {
+            Menu(mute.allMuted ? mute.label : "Mute notifications…") {
+                Button("For 30 minutes") { mute.mute(for: 30) }
+                Button("For 1 hour") { mute.mute(for: 60) }
+                Button("For 3 hours") { mute.mute(for: 180) }
+                Button("Until tomorrow morning") { mute.untilTomorrow() }
+                Button("Until I unmute") { mute.mute(for: nil) }
+                if mute.allMuted { Divider(); Button("Unmute") { mute.unmute() } }
+            }
+            if mute.allMuted { Button("Unmute") { mute.unmute() } }
+        }
+        Toggle("Mute email only (it still collects in the Email section)", isOn: $mute.mail)
+        ForEach(mute.apps, id: \.self) { bundle in
+            HStack {
+                Text("Muted: \(NotificationReader.appName(bundle))")
+                Spacer()
+                Button("Unmute") { mute.toggle(app: bundle) }
+            }
+        }
+        Text("Muted notifications stay in the Inbox. They just do not pop out of the notch or make a sound. Mute one app from its row in the Inbox.")
+            .font(.footnote).foregroundStyle(.secondary)
     }
 }
