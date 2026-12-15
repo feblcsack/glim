@@ -11,16 +11,17 @@ enum Lead {
 
     static func label(_ minutes: Int) -> String {
         if minutes == 0 { return "At the time" }
-        if minutes < 60 { return "\(minutes) min" }
-        if minutes < 1440 { return "\(minutes / 60) h" }
-        return "\(minutes / 1440) day"
+        if minutes % 1440 == 0 { return "\(minutes / 1440) day\(minutes == 1440 ? "" : "s")" }
+        if minutes % 60 == 0 { return "\(minutes / 60) h" }
+        if minutes > 60 { return "\(minutes / 60) h \(minutes % 60) min" }
+        return "\(minutes) min"
     }
 
     /// "in 1 hour", "in 5 minutes", "tomorrow", for the words of a reminder.
     static func phrase(_ minutes: Int) -> String {
         if minutes == 0 { return "now" }
         if minutes < 60 { return "in \(minutes) min" }
-        if minutes < 1440 { let h = minutes / 60; return "in \(h) hour\(h == 1 ? "" : "s")" }
+        if minutes < 1440 { let h = minutes / 60; return "in \(h) h" + (minutes % 60 > 0 ? " \(minutes % 60) min" : "") }
         let d = minutes / 1440
         return d == 1 ? "tomorrow" : "in \(d) days"
     }
@@ -35,6 +36,23 @@ struct ReminderPrefs: Codable, Equatable {
     var snooze = 5
     /// How long a reminder stays out before it folds away on its own.
     var stay = 40
+    /// How loud the alarm is, 0...1, on its own: the interface volume and switches do not touch it.
+    var volume = 0.8
+    /// Extra "before" times the user made, in minutes, kept as chips beside the usual ones.
+    var customLeads: [Int] = []
+
+    init() {}
+    // Older files lack the newer keys: each falls back to its default.
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: Keys.self)
+        leads = try c.decodeIfPresent([Int].self, forKey: .leads) ?? [15]
+        alarm = try c.decodeIfPresent(String.self, forKey: .alarm) ?? "glim"
+        snooze = try c.decodeIfPresent(Int.self, forKey: .snooze) ?? 5
+        stay = try c.decodeIfPresent(Int.self, forKey: .stay) ?? 40
+        volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? 0.8
+        customLeads = try c.decodeIfPresent([Int].self, forKey: .customLeads) ?? []
+    }
+    private enum Keys: String, CodingKey { case leads, alarm, snooze, stay, volume, customLeads }
 }
 
 final class ReminderCenter: ObservableObject {

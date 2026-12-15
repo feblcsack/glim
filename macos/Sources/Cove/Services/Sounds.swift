@@ -35,9 +35,16 @@ enum Sounds {
 
     static func play(_ sound: Sound) {
         let settings = Settings.shared
-        guard settings.sounds, let list = players[sound], !list.isEmpty else { return }
-        if sound == .type, !settings.keyboardSounds { return }
-        if sound == .pop || sound == .alert, !settings.messageSound { return }
+        guard let list = players[sound], !list.isEmpty else { return }
+        // Each kind has its own switch; the alarm and Glim's call have none here: they sound for reminders always.
+        switch sound {
+        case .type: guard settings.keyboardSounds else { return }
+        case .pop, .alert: guard settings.messageSound else { return }
+        case .open, .close: guard settings.soundOpen else { return }
+        case .hello, .happy, .sad: guard settings.soundGlim else { return }
+        case .alarm, .glimCall: break
+        default: guard settings.soundTaps else { return }
+        }
         if sound == .type {
             // A key held down repeats faster than a sound can be heard: one click per 35 ms at most.
             guard Date().timeIntervalSince(lastType) > 0.035 else { return }
@@ -48,13 +55,14 @@ enum Sounds {
         let player = list[sound == .type ? Int.random(in: 0..<list.count) : i]
         // The alarm and her call are meant to be heard: never quieter than half volume.
         let loud = sound == .alarm || sound == .glimCall
-        player.volume = Float(loud ? max(settings.soundVolume, 0.5) : settings.soundVolume) * level(sound)
+        player.volume = Float(loud ? max(ReminderCenter.shared.prefs.volume, 0.3) : settings.soundVolume) * level(sound)
         player.currentTime = 0
         player.play()
     }
 
     /// The sound for a reminder or a warning, as the Reminders setting says: her voice, a repeating bell, or none.
     static func ring(_ kind: String) {
+        // Not behind the interface sounds' switches: a reminder you cannot hear is no reminder.
         switch ReminderCenter.shared.prefs.alarm {
         case "chime": play(.alarm)
         case "off": break

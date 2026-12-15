@@ -167,6 +167,7 @@ final class IslandController {
         }
     }
 
+    private var hoverLock = false
     private func left0(_ d: Date?) -> Date { d ?? .now }
 
     /// Opens on a resting pointer, closes when it leaves, and lets clicks through outside the island.
@@ -182,7 +183,10 @@ final class IslandController {
         model.setPointerNear(rect.insetBy(dx: -90, dy: -60).contains(mouse))
         if inside {
             leftAt = nil
-            if !model.open, !model.tideLow {
+            // A reminder held out for you to answer is not a notch to open: the pointer reaching Done must not open it.
+            // Nor does it open under a pointer that was on the card when it went away: only after leaving and coming back.
+            if model.alert?.big == true { hoverLock = true }
+            if !model.open, !model.tideLow, !hoverLock {
                 if hoverSince == nil { hoverSince = .now }
                 // Resting, not passing over on the way elsewhere.
                 if model.settings.openOn == "hover", let since = hoverSince, Date().timeIntervalSince(since) > model.settings.hoverDelay {
@@ -192,6 +196,7 @@ final class IslandController {
             }
         } else {
             hoverSince = nil
+            hoverLock = false
             if model.open {
                 if leftAt == nil { leftAt = .now }
                 // Something typed can hold the island open, but not forever: after 20 s away it folds up anyway
@@ -220,7 +225,7 @@ final class IslandGeometry: ObservableObject {
         }
         if model.alert?.big == true {
             // A reminder: the island opens a little, Glim big on the left, the words, and Done and Snooze under them.
-            return CGSize(width: max(notch.width + 250, 460), height: notch.height + 128)
+            return CGSize(width: max(notch.width + 250, 460), height: notch.height + 172)
         }
         if model.alert != nil {
             // A small bar under the notch: one row, never a panel.

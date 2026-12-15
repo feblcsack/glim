@@ -299,6 +299,8 @@ struct CalendarPage: View {
     @State private var start = Calendar.current.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? .now
     @State private var minutes = 60
     @State private var categoryID = "event"
+    @State private var adding: AddKind?
+    @State private var due = Date()
 
     var body: some View {
         let cal = Calendar.current
@@ -353,37 +355,124 @@ struct CalendarPage: View {
         }
     }
 
-    private var adder: some View {
-        HStack(spacing: 6) {
-            Menu {
-                ForEach(model.calendar.style.categories) { c in
-                    Button(c.name) { categoryID = c.id }
-                }
-            } label: {
-                CategoryMark(category: model.calendar.style.categories.first { $0.id == categoryID } ?? EventCategory.defaults[0], size: 10)
-                    .frame(width: 28, height: 28)
-            }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 32)
-            Field(prompt: "Add to \(model.calendar.focus.formatted(.dateTime.weekday(.wide)))", text: $title) { add() }
-            DatePicker("", selection: $start, displayedComponents: .hourAndMinute).labelsHidden().frame(width: 84)
-            Picker("", selection: $minutes) {
-                ForEach([15, 30, 45, 60, 90, 120, 180], id: \.self) { Text($0 < 60 ? "\($0) min" : "\(Double($0) / 60, specifier: "%g") h").tag($0) }
-            }
-            .labelsHidden().frame(width: 80)
-            QuietButton(title: "Add", primary: !title.isEmpty) { add() }
+    /// What can be added: asked first, because an event (it has a start and an end), a deadline (a moment), a task
+    /// and a to-do (neither is on the clock) are not the same, and a 1 h length makes no sense for most of them.
+    enum AddKind: String, CaseIterable, Identifiable {
+        case event, deadline, task, todo
+        var id: String { rawValue }
+        var name: String { ["event": "Event", "deadline": "Deadline", "task": "Task", "todo": "To-do"][rawValue]! }
+        var symbol: String { ["event": "calendar", "deadline": "flag.checkered", "task": "checklist", "todo": "circle"][rawValue]! }
+        var hint: String {
+            ["event": "Starts and ends", "deadline": "Due at a moment", "task": "Done by a day and time", "todo": "No time, just do it"][rawValue]!
         }
     }
 
-    private func add() {
+    private var adder: some View {
+        Group {
+            if let kind = adding {
+                HStack(spacing: 6) {
+                    IconButton(symbol: "chevron.left", size: 12, label: "Back") { adding = nil }
+                    Image(systemName: kind.symbol).font(.system(size: 12)).foregroundStyle(Accent.now)
+                    if kind == .event {
+                        Menu {
+                            ForEach(model.calendar.style.categories) { c in Button(c.name) { categoryID = c.id } }
+                        } label: {
+                            CategoryMark(category: model.calendar.style.categories.first { $0.id == categoryID } ?? EventCategory.defaults[0], size: 10)
+                                .frame(width: 24, height: 28)
+                        }
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28)
+                    }
+                    Field(prompt: prompt(kind), text: $title) { add(kind) }
+                    switch kind {
+                    case .event:
+                        DatePicker("", selection: $start, displayedComponents: .hourAndMinute).labelsHidden().frame(width: 84)
+                        Picker("", selection: $minutes) {
+                            ForEach([15, 30, 45, 60, 90, 120, 180], id: \.self) { Text($0 < 60 ? "\($0) min" : "\(Double($0) / 60, specifier: "%g") h").tag($0) }
+                        }
+                        .labelsHidden().frame(width: 80)
+                    case .deadline, .task:
+                        DatePicker("", selection: $due, displayedComponents: [.date, .hourAndMinute]).labelsHidden().frame(width: 176)
+                    case .todo:
+                        EmptyView()
+                    }
+                    QuietButton(title: "Add", primary: !title.isEmpty) { add(kind) }
+                }
+            } else {
+                HStack(spacing: 6) {
+                    Text("Add to \(model.calendar.focus.formatted(.dateTime.weekday(.wide)))").font(CoveType.ui(Tokens.Size.sm)).mutedText()
+                    Spacer(minLength: 4)
+                    ForEach(AddKind.allCases) { kind in
+                        Button { Sounds.play(.tap); choose(kind) } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: kind.symbol).font(.system(size: 11))
+                                Text(kind.name).font(CoveType.ui(Tokens.Size.sm, .medium))
+                            }
+                            .padding(.horizontal, 10).frame(height: 30)
+                            .foregroundStyle(Tokens.textPrimary)
+                            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink3))
+                        }
+                        .buttonStyle(.plain).help(kind.hint)
+                    }
+                }
+            }
+        }
+    }
+
+    private func prompt(_ kind: AddKind) -> String {
+        switch kind {
+        case .event: "Event on \(model.calendar.focus.formatted(.dateTime.weekday(.wide)))"
+        case .deadline: "What is due"
+        case .task: "What needs doing"
+        case .todo: "A to-do"
+        }
+    }
+
+    private func choose(_ kind: AddKind) {
+        let cal = Calendar.current
+        // The time starts on the focused day, at the next hour for something timed or 17:00 for something due.
+        let base = cal.startOfDay(for: model.calendar.focus)
+        due = cal.date(bySettingHour: 17, minute: 0, second: 0, of: base) ?? base
+        if cal.isDateInToday(base), due < .now { due = Calendar.current.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? .now }
+        adding = kind
+    }
+
+    private func add(_ kind: AddKind) {
         let t = title.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
         let cal = Calendar.current
-        let parts = cal.dateComponents([.hour, .minute], from: start)
-        let at = cal.date(bySettingHour: parts.hour ?? 9, minute: parts.minute ?? 0, second: 0, of: model.calendar.focus) ?? start
-        if model.calendar.add(title: t, start: at, end: at.addingTimeInterval(Double(minutes) * 60), category: categoryID) {
+        switch kind {
+        case .event:
+            let parts = cal.dateComponents([.hour, .minute], from: start)
+            let at = cal.date(bySettingHour: parts.hour ?? 9, minute: parts.minute ?? 0, second: 0, of: model.calendar.focus) ?? start
+            if model.calendar.add(title: t, start: at, end: at.addingTimeInterval(Double(minutes) * 60), category: categoryID) {
+                title = ""
+                model.say("Added", "\(t), \(at.formatted(date: .abbreviated, time: .shortened))", mood: .happy)
+            } else {
+                model.say("Couldn't add it", "Glim can't write to a calendar. Allow it in System Settings → Privacy & Security → Calendars", mood: .worried)
+            }
+        case .deadline:
+            // In Reminders when Glim may, so it shows with the rest of what is due and syncs; else a task of Glim's own.
+            if model.calendar.addDeadline(title: t, due: due) {
+                title = ""
+                model.say("Deadline set", "\(t), \(due.formatted(date: .abbreviated, time: .shortened))", mood: .focused)
+            } else {
+                addTask(t, due: due)
+            }
+        case .task:
+            addTask(t, due: due)
+        case .todo:
+            model.todo.run("add", ["title": t])
             title = ""
-            model.say("Added", "\(t), \(at.formatted(date: .abbreviated, time: .shortened))", mood: .happy)
+            model.say("Added to your to-dos", t, mood: .happy)
         }
+    }
+
+    private func addTask(_ t: String, due: Date) {
+        let before = Set(model.todo.items.map(\.id))
+        model.todo.run("add", ["title": t])
+        if let made = model.todo.items.first(where: { !before.contains($0.id) }) { model.taskMeta.set(made.id) { $0.deadline = due } }
+        title = ""
+        model.say("Task added", "\(t), by \(due.formatted(date: .abbreviated, time: .shortened))", mood: .happy)
     }
 
     private func shift(_ n: Int) {

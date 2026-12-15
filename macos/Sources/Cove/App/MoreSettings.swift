@@ -67,20 +67,22 @@ struct BehaviourSettings: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Sound") {
-                Toggle("Sounds: taps, typing, swipes, opening and Glim's chirps", isOn: $settings.sounds)
-                if settings.sounds {
-                    Picker("Sound effects", selection: $settings.soundPack) {
-                        Text("Mech").tag("mech"); Text("Basic").tag("basic"); Text("Bubble").tag("bubble"); Text("Press").tag("press")
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: settings.soundPack) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Sounds.play(.tap) } }
-                    Toggle("Keyboard sounds while you type in the island", isOn: $settings.keyboardSounds)
-                    Toggle("Message sound for alerts and notifications", isOn: $settings.messageSound)
-                    HStack {
-                        Image(systemName: "speaker.fill").foregroundStyle(.secondary)
-                        Slider(value: $settings.soundVolume, in: 0.05...1) { editing in if !editing { Sounds.play(.hello) } }
-                        Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
-                    }
+                Text("Each sound has its own switch, so you can keep just the ones you like. Reminder alarms are separate and always on (Settings → Day → Reminders).")
+                    .font(.callout).foregroundStyle(.secondary)
+                Toggle("The notch opening and closing", isOn: $settings.soundOpen)
+                Toggle("Taps, switches and swipes", isOn: $settings.soundTaps)
+                Toggle("Glim's chirps", isOn: $settings.soundGlim)
+                Toggle("Keyboard sounds while you type in the island", isOn: $settings.keyboardSounds)
+                Toggle("Message sound for alerts and notifications", isOn: $settings.messageSound)
+                Picker("Sound effects", selection: $settings.soundPack) {
+                    Text("Mech").tag("mech"); Text("Basic").tag("basic"); Text("Bubble").tag("bubble"); Text("Press").tag("press")
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: settings.soundPack) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Sounds.play(.tap) } }
+                HStack {
+                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Slider(value: $settings.soundVolume, in: 0.05...1) { editing in if !editing { Sounds.play(.hello) } }
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
                 }
             }
             Section("Page animation") {

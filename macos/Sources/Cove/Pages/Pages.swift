@@ -223,6 +223,8 @@ struct TasksPage: View {
     @State private var tab = 0
     @State private var text = ""
     @State private var newDeadline: Date?
+    @State private var picking = false
+    @State private var custom = false
     @State private var bottleKind = "app"
     @State private var bottleTarget = ""
 
@@ -241,23 +243,19 @@ struct TasksPage: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Field(prompt: "Add a task", text: $text) { addTask() }
-                Menu {
-                    Button("No deadline") { newDeadline = nil }
-                    Button("In 1 hour") { newDeadline = Date().addingTimeInterval(3600) }
-                    Button("Today, 17:00") { newDeadline = Self.at(hour: 17, daysAhead: 0) }
-                    Button("Tomorrow, 9:00") { newDeadline = Self.at(hour: 9, daysAhead: 1) }
-                    Button("Tomorrow, 17:00") { newDeadline = Self.at(hour: 17, daysAhead: 1) }
-                    Button("In a week") { newDeadline = Self.at(hour: 9, daysAhead: 7) }
-                } label: {
+                Button { Sounds.play(.tap); picking.toggle() } label: {
                     HStack(spacing: 4) {
                         Image(systemName: newDeadline == nil ? "calendar.badge.clock" : "calendar.badge.checkmark").font(.system(size: 12))
-                        if let d = newDeadline { Text(d.formatted(.dateTime.weekday(.abbreviated).hour().minute())).font(CoveType.ui(Tokens.Size.xs, .medium)) }
+                        if let d = newDeadline { Text(d.formatted(.dateTime.day().month(.abbreviated).hour().minute())).font(CoveType.ui(Tokens.Size.xs, .medium)) }
                     }
-                    .padding(.horizontal, 8).frame(height: 32)
+                    .padding(.horizontal, 10).frame(height: 32)
                     .foregroundStyle(newDeadline == nil ? Tokens.textMuted : Accent.now)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink3))
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("A deadline for this task")
+                .buttonStyle(.plain).help("When it has to be done")
+                .popover(isPresented: $picking, arrowEdge: .bottom) {
+                    DeadlinePicker(date: $newDeadline).environmentObject(model)
+                }
             }
             ScrollView {
                 VStack(spacing: 2) {
@@ -305,6 +303,11 @@ struct TasksPage: View {
                 ForEach([5, 10, 15, 30, 60], id: \.self) { m in
                     QuietButton(title: m < 60 ? "\(m) min" : "1 h", primary: false) { quickReminder(m) }
                 }
+                QuietButton(title: "Custom", symbol: "slider.horizontal.3") { custom.toggle() }
+                    .popover(isPresented: $custom, arrowEdge: .bottom) {
+                        CustomReminder { minutes in quickReminder(minutes); custom = false }
+                            .environmentObject(model)
+                    }
                 Spacer(minLength: 0)
             }
             ForEach(model.reminders.items) { r in
@@ -832,13 +835,7 @@ struct TaskDetail: View {
                                              set: { on in model.taskMeta.set(item.id) { $0.deadline = on ? Self.suggest() : nil } }))
                 .toggleStyle(.switch).font(CoveType.ui(Tokens.Size.sm))
             if let d = meta.deadline {
-                DatePicker("", selection: Binding(get: { d }, set: { v in model.taskMeta.set(item.id) { $0.deadline = v } }))
-                    .labelsHidden().datePickerStyle(.compact)
-                HStack(spacing: 6) {
-                    ForEach([("Today 17:00", TasksPage.at(hour: 17, daysAhead: 0)), ("Tomorrow 9:00", TasksPage.at(hour: 9, daysAhead: 1)), ("Next week", TasksPage.at(hour: 9, daysAhead: 7))], id: \.0) { label, date in
-                        QuietButton(title: label) { model.taskMeta.set(item.id) { $0.deadline = date } }
-                    }
-                }
+                DeadlinePicker(date: Binding(get: { d }, set: { v in model.taskMeta.set(item.id) { $0.deadline = v ?? d } }), embedded: true)
                 Text("Remind me before").font(CoveType.ui(Tokens.Size.xs)).mutedText()
                 LeadChips(leads: Binding(get: { meta.leads ?? model.remind.prefs.leads },
                                          set: { v in model.taskMeta.set(item.id) { $0.leads = v } }))
@@ -847,20 +844,26 @@ struct TaskDetail: View {
             Choice(selection: Binding(get: { meta.priority }, set: { v in model.taskMeta.set(item.id) { $0.priority = v } }),
                    options: [(-1, "Low"), (0, "Normal"), (1, "High")])
         }
-        .padding(14).frame(width: 300, alignment: .leading)
+        .padding(14).frame(width: 320, alignment: .leading)
         .background(Tokens.ink1)
     }
 
     private static func suggest() -> Date { TasksPage.at(hour: 17, daysAhead: Date() > TasksPage.at(hour: 16, daysAhead: 0) ? 1 : 0) }
 }
 
-/// The "remind me before" chips: tap to turn each on or off.
+/// The "remind me before" chips: tap to turn each on or off; "Custom" adds any number of minutes, hours or days.
 struct LeadChips: View {
+    @EnvironmentObject var model: IslandModel
     @Binding var leads: [Int]
+    @State private var adding = false
+
+    private var all: [Int] {
+        Array(Set(Lead.choices + model.remind.prefs.customLeads + leads)).filter { $0 > 0 }.sorted()
+    }
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), alignment: .leading, spacing: 6) {
-            ForEach(Lead.choices, id: \.self) { m in
+            ForEach(all, id: \.self) { m in
                 let on = leads.contains(m)
                 Button {
                     Sounds.play(on ? .toggleOff : .toggleOn)
@@ -872,6 +875,95 @@ struct LeadChips: View {
                 }
                 .buttonStyle(.plain)
             }
+            Button { Sounds.play(.tap); adding.toggle() } label: {
+                HStack(spacing: 4) { Image(systemName: "plus").font(.system(size: 10, weight: .semibold)); Text("Custom").font(CoveType.ui(Tokens.Size.sm, .medium)) }
+                    .frame(maxWidth: .infinity).frame(height: 26).foregroundStyle(Accent.now)
+                    .background(RoundedRectangle(cornerRadius: 7).strokeBorder(Accent.now.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $adding, arrowEdge: .bottom) {
+                CustomReminder(title: "Remind me before", verb: "Add") { minutes in
+                    if !model.remind.prefs.customLeads.contains(minutes) && !Lead.choices.contains(minutes) { model.remind.prefs.customLeads.append(minutes) }
+                    if !leads.contains(minutes) { leads = (leads + [minutes]).sorted() }
+                    adding = false
+                }
+                .environmentObject(model)
+            }
         }
+    }
+}
+
+/// Any length of time, typed: a number and minutes, hours or days. Used for "remind me in…" and "remind me before…".
+struct CustomReminder: View {
+    var title = "Remind me in"
+    var verb = "Remind me"
+    let done: (Int) -> Void
+    @State private var amount = ""
+    @State private var unit = 1
+    @FocusState private var focused: Bool
+
+    private var minutes: Int? {
+        guard let n = Double(amount.replacingOccurrences(of: ",", with: ".")), n > 0 else { return nil }
+        return min(Int((n * [1.0, 60, 1440][unit]).rounded()), 60 * 24 * 365)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText()
+            HStack(spacing: 8) {
+                TextField("45", text: $amount).textFieldStyle(.plain).font(CoveType.figure(Tokens.Size.lg)).multilineTextAlignment(.center)
+                    .frame(width: 70, height: 34).background(RoundedRectangle(cornerRadius: 8).fill(Tokens.ink3)).focused($focused)
+                    .onSubmit { if let m = minutes { done(m) } }
+                Choice(selection: $unit, options: [(0, "min"), (1, "hours"), (2, "days")])
+            }
+            if let m = minutes { Text(Lead.label(m)).font(CoveType.ui(Tokens.Size.xs)).mutedText() }
+            QuietButton(title: verb, symbol: "bell", primary: minutes != nil) { if let m = minutes { done(m) } }
+        }
+        .padding(14).frame(width: 260, alignment: .leading)
+        .background(Tokens.ink1)
+        .onAppear { unit = 0; focused = true }
+    }
+}
+
+/// When a task has to be done: quick picks, then the day and the time to the minute.
+struct DeadlinePicker: View {
+    @EnvironmentObject var model: IslandModel
+    @Binding var date: Date?
+    var embedded = false
+    @State private var picked = Date()
+
+    init(date: Binding<Date?>, embedded: Bool = false) {
+        _date = date
+        self.embedded = embedded
+        _picked = State(initialValue: date.wrappedValue ?? TasksPage.at(hour: 17, daysAhead: Date() > TasksPage.at(hour: 16, daysAhead: 0) ? 1 : 0))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !embedded { Text("Deadline").font(CoveType.ui(Tokens.Size.md, .medium)).primaryText() }
+            HStack(spacing: 6) {
+                ForEach([("In 1 h", Date().addingTimeInterval(3600)), ("Today 17:00", TasksPage.at(hour: 17, daysAhead: 0)),
+                         ("Tomorrow", TasksPage.at(hour: 9, daysAhead: 1)), ("Next week", TasksPage.at(hour: 9, daysAhead: 7))], id: \.0) { label, d in
+                    QuietButton(title: label) { picked = d; date = d }
+                }
+            }
+            DatePicker("", selection: $picked, displayedComponents: [.date]).labelsHidden().datePickerStyle(.graphical)
+                .onChange(of: picked) { date = $0 }
+            HStack(spacing: 8) {
+                Image(systemName: "clock").foregroundStyle(Tokens.textMuted)
+                DatePicker("", selection: $picked, displayedComponents: [.hourAndMinute]).labelsHidden().datePickerStyle(.field)
+                Spacer()
+                Text(picked.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())).font(CoveType.ui(Tokens.Size.xs)).mutedText()
+            }
+            if !embedded {
+                HStack {
+                    if date != nil { QuietButton(title: "Clear", symbol: "xmark") { date = nil } }
+                    Spacer()
+                    QuietButton(title: "Set", symbol: "checkmark", primary: true) { date = picked }
+                }
+            }
+        }
+        .padding(14).frame(width: 300, alignment: .leading)
+        .background(embedded ? Color.clear : Tokens.ink1)
     }
 }

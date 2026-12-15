@@ -307,8 +307,13 @@ final class IslandModel: ObservableObject {
         // A reminder stays out long enough to read and answer; the others are a glance.
         let stay: TimeInterval = next.stay ?? (next.big ? 12 : next.kind == "agent_asks" ? 8 : next.kind == "notification" ? 4.5 : 2.6)
         let id = next.id
-        alertTimer = Timer.scheduledTimer(withTimeInterval: stay, repeats: false) { [weak self] _ in
-            if self?.alert?.id == id { self?.alert = nil }
+        alertDeadline = Date().addingTimeInterval(stay)
+        alertPaused = false
+        // Checked a few times a second so a reminder can wait while the pointer is on it, and show how long is left.
+        alertTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] t in
+            guard let self, self.alert?.id == id else { t.invalidate(); return }
+            if self.alertPaused { self.alertDeadline.addTimeInterval(0.25) }
+            else if Date() >= self.alertDeadline { self.alert = nil; t.invalidate() }
         }
         if next.ring == "reminder" || next.ring == "warning" { Sounds.ring(next.ring) }
     }
@@ -321,11 +326,21 @@ final class IslandModel: ObservableObject {
         }
         dismissAlert()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            self?.show(IslandAlert(kind: "glim", symbol: "bell.badge", title: "Okay, in \(m) min", glim: .happy))
+            self?.show(IslandAlert(kind: "glim", symbol: "bell.badge", title: "Okay, in \(Lead.label(m))", glim: .happy))
         }
     }
 
-    func dismissAlert() { alert = nil }
+    /// When the alert on show folds away, and whether it waits (the pointer is on it).
+    var alertDeadline = Date()
+    var alertPaused = false
+
+    func dismissAlert() { alert = nil; alertPaused = false }
+
+    /// Snooze until a time: a reminder comes back then.
+    func snooze(_ alert: IslandAlert, until date: Date) {
+        let minutes = max(1, Int(date.timeIntervalSinceNow / 60))
+        snooze(alert, minutes: minutes)
+    }
 
     func setAlertForPreview(_ next: IslandAlert) { alert = next }
 

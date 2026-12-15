@@ -154,6 +154,16 @@ final class Settings: ObservableObject {
     @Published var wanders: Bool { didSet { defaults.set(wanders, forKey: "wanders") } }
     @Published var speaksUp: Bool { didSet { defaults.set(speaksUp, forKey: "speaksUp") } }
     @Published var sounds: Bool { didSet { defaults.set(sounds, forKey: "sounds") } }
+    /// The interface sounds, each on its own: the notch opening and closing, taps and swipes, Glim's chirps. (Typing
+    /// and message sounds have theirs.) The alarm for reminders is none of these: it always sounds, see ReminderPrefs.
+    @Published var soundOpen: Bool { didSet { defaults.set(soundOpen, forKey: "soundOpen") } }
+    @Published var soundTaps: Bool { didSet { defaults.set(soundTaps, forKey: "soundTaps") } }
+    @Published var soundGlim: Bool { didSet { defaults.set(soundGlim, forKey: "soundGlim") } }
+    /// All the interface sounds at once, for the one switch.
+    var allSounds: Bool {
+        get { soundOpen || soundTaps || soundGlim || keyboardSounds || messageSound }
+        set { soundOpen = newValue; soundTaps = newValue; soundGlim = newValue; keyboardSounds = newValue; messageSound = newValue; sounds = newValue }
+    }
     @Published var timeInPill: Bool { didSet { defaults.set(timeInPill, forKey: "timeInPill") } }
     /// How Glim keeps you company with the island closed: "swim" round the notch, or "still" inside it.
     @Published var glimMode: String { didSet { defaults.set(glimMode, forKey: "glimMode") } }
@@ -239,13 +249,20 @@ final class Settings: ObservableObject {
     @Published var closedLyrics: Bool { didSet { defaults.set(closedLyrics, forKey: "closedLyrics") } }
 
     private init() {
+        // Before 1.1.2 one switch ("sounds") decided every sound. Each now has its own, which start as that switch was.
+        if defaults.object(forKey: "soundsSplit") == nil {
+            let old = defaults.object(forKey: "sounds") as? Bool ?? true
+            for key in ["soundOpen", "soundTaps", "soundGlim"] { defaults.set(old, forKey: key) }
+            if !old { defaults.set(false, forKey: "keyboardSounds"); defaults.set(false, forKey: "messageSound") }
+            defaults.set(true, forKey: "soundsSplit")
+        }
         defaults.register(defaults: [
             "look": Look.black.rawValue,
             "pages": Page.allCases.filter(\.onByDefault).map(\.rawValue), "usage": false, "usageClaude": true, "usageCodex": true,
             "large": false, "companion": true, "lowTide": true, "lowTideFullscreen": true,
             "lowTidePresenting": true, "harbor": false, "ambient": "off", "doNotDisturb": false,
             "focusMinutes": 25, "breakMinutes": 5, "showDate": false, "closedLyrics": true, "botShape": "circle", "botColor": "cloud",
-            "accent": "seaGlass", "accentFollowsMusic": true, "glow": "aurora", "glowStrength": 1.0, "glassTint": true, "equalizer": "bars", "calm": false, "energy": "usual", "cursor": "glance", "wanders": true, "speaksUp": true, "sounds": true, "eyeShape": "pill", "eyeHex": "", "pupilHex": "#0B1418", "eyeCell": 2.0, "eyeGap": 4.0, "eyeShine": true, "eyeBrows": true, "eyeLook": 1.0, "eyeActivity": true, "eyeWeather": true, "glimColor": "mood", "glimStyle": "classic", "glimHat": "none", "glimSize": 1.0, "glimGreets": true, "callName": "", "welcome": true, "soundPack": "mech", "keyboardSounds": true, "messageSound": true, "pageAnim": "liquid", "glimNotifications": false, "revealInFullscreen": true, "glimMode": "swim", "soundVolume": 0.5, "eyeStyle": "jelly", "eyeColor": "mood", "eyeSize": 1.0, "eyeGlow": true, "eyeBlink": true, "eyeMoods": true, "pillInfo": "time", "pillWidth": "regular", "pillMusic": true, "pillTimer": true, "openOn": "hover", "hoverDelay": 0.18, "closeDelay": 0.35, "haptics": true, "batterySaver": true, "restWhenIdle": true, "shelfCopy": true, "mirrorButton": true, "timeInPill": true, "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "fahrenheit": false, "careWater": 60, "careEyes": 20, "careStretch": 90, "careLate": true, 
+            "accent": "seaGlass", "accentFollowsMusic": true, "glow": "aurora", "glowStrength": 1.0, "glassTint": true, "equalizer": "bars", "calm": false, "energy": "usual", "cursor": "glance", "wanders": true, "speaksUp": true, "sounds": true, "soundOpen": true, "soundTaps": true, "soundGlim": true, "eyeShape": "pill", "eyeHex": "", "pupilHex": "#0B1418", "eyeCell": 2.0, "eyeGap": 4.0, "eyeShine": true, "eyeBrows": true, "eyeLook": 1.0, "eyeActivity": true, "eyeWeather": true, "glimColor": "mood", "glimStyle": "classic", "glimHat": "none", "glimSize": 1.0, "glimGreets": true, "callName": "", "welcome": true, "soundPack": "mech", "keyboardSounds": true, "messageSound": true, "pageAnim": "liquid", "glimNotifications": false, "revealInFullscreen": true, "glimMode": "swim", "soundVolume": 0.5, "eyeStyle": "jelly", "eyeColor": "mood", "eyeSize": 1.0, "eyeGlow": true, "eyeBlink": true, "eyeMoods": true, "pillInfo": "time", "pillWidth": "regular", "pillMusic": true, "pillTimer": true, "openOn": "hover", "hoverDelay": 0.18, "closeDelay": 0.35, "haptics": true, "batterySaver": true, "restWhenIdle": true, "shelfCopy": true, "mirrorButton": true, "timeInPill": true, "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "fahrenheit": false, "careWater": 60, "careEyes": 20, "careStretch": 90, "careLate": true, 
         ])
         look = Look(rawValue: defaults.string(forKey: "look") ?? "") ?? .black
         pages = (defaults.stringArray(forKey: "pages") ?? []).compactMap(Page.init(rawValue:))
@@ -278,6 +295,9 @@ final class Settings: ObservableObject {
         wanders = defaults.bool(forKey: "wanders")
         speaksUp = defaults.bool(forKey: "speaksUp")
         sounds = defaults.bool(forKey: "sounds")
+        soundOpen = defaults.bool(forKey: "soundOpen")
+        soundTaps = defaults.bool(forKey: "soundTaps")
+        soundGlim = defaults.bool(forKey: "soundGlim")
         timeInPill = defaults.bool(forKey: "timeInPill")
         glimMode = defaults.string(forKey: "glimMode") ?? "swim"
         eyeShape = defaults.string(forKey: "eyeShape") ?? ""

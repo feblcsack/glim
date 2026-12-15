@@ -387,6 +387,22 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// Adds a to-do with a due date to Apple Reminders (which Google and iCloud lists sync); false without access.
+    @discardableResult
+    func addDeadline(title: String, due date: Date) -> Bool {
+        guard remindersAllowed, let list = store.defaultCalendarForNewReminders() else { return false }
+        let r = EKReminder(eventStore: store)
+        r.title = title
+        r.calendar = list
+        r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        r.addAlarm(EKAlarm(absoluteDate: date))
+        do { try store.save(r, commit: true) } catch { return false }
+        due.append(DueItem(id: r.calendarItemIdentifier, title: title, due: date, list: list.title))
+        due.sort { $0.due < $1.due }
+        reload()
+        return true
+    }
+
     /// The accounts calendars come from (iCloud, Google, Exchange…) and the calendars in each.
     var sources: [(name: String, calendars: [String])] {
         Dictionary(grouping: store.calendars(for: .event), by: { $0.source?.title ?? "On this Mac" })

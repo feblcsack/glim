@@ -333,7 +333,13 @@ struct DaySettings: View {
                     Text("Alarm bell").tag("chime")
                     Text("Silent").tag("off")
                 }
-                Button("Hear it") { Sounds.ring("reminder") }
+                HStack {
+                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Slider(value: Binding(get: { model.remind.prefs.volume }, set: { model.remind.prefs.volume = $0 }), in: 0.3...1)
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                    Button("Hear it") { Sounds.ring("reminder") }
+                }
+                Text("The alarm sounds even when the interface sounds are off.").font(.footnote).foregroundStyle(.secondary)
                 Stepper("Snooze for \(model.remind.prefs.snooze) min", value: Binding(get: { model.remind.prefs.snooze }, set: { model.remind.prefs.snooze = $0 }), in: 1...60)
                 Stepper("Stays out for \(model.remind.prefs.stay) s", value: Binding(get: { model.remind.prefs.stay }, set: { model.remind.prefs.stay = $0 }), in: 10...180, step: 10)
             }

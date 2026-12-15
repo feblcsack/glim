@@ -391,14 +391,15 @@ struct AlertView: View {
         }
     }
 
-    /// A reminder: Glim, big, with what to remember; Done folds it away, Snooze brings it back in a few minutes.
+    /// A reminder: Glim, big and alive, with what to remember; Done folds it away, Snooze brings it back later.
+    /// It waits while the pointer is on it, and a thin line shows how long it will stay.
     private var reminderCard: some View {
         VStack(spacing: 0) {
             Spacer().frame(height: geometry.notch.height)
-            HStack(alignment: .center, spacing: 14) {
-                GlimView(mood: alert.glim ?? .surprised, scale: 2.6, look: .zero).frame(width: 72, height: 72)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(alert.title).font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText().lineLimit(2)
+            HStack(alignment: .center, spacing: 16) {
+                ReminderGlim(mood: alert.glim ?? .surprised, level: alert.ring == "warning")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(alert.title).font(CoveType.ui(Tokens.Size.xl, .medium)).primaryText().lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     if !alert.detail.isEmpty {
                         Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(2)
@@ -407,19 +408,44 @@ struct AlertView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 18).padding(.top, 10)
-            Spacer(minLength: 8)
+            .padding(.horizontal, 20).padding(.top, 8)
+            Spacer(minLength: 6)
             HStack(spacing: 8) {
                 QuietButton(title: "Done", symbol: "checkmark", primary: true) { model.dismissAlert() }
                 if alert.snoozeText != nil {
                     let m = model.remind.prefs.snooze
-                    QuietButton(title: "In \(m) min", symbol: "clock.arrow.circlepath") { model.snooze(alert) }
-                    if m < 15 { QuietButton(title: "In 15 min") { model.snooze(alert, minutes: 15) } }
+                    QuietButton(title: "In \(Lead.label(m))", symbol: "clock.arrow.circlepath") { model.snooze(alert) }
+                    Menu {
+                        ForEach([15, 30, 60, 120], id: \.self) { n in
+                            if n != m { Button("In \(Lead.label(n))") { model.snooze(alert, minutes: n) } }
+                        }
+                        Button("Tomorrow, 9:00") { model.snooze(alert, until: TasksPage.at(hour: 9, daysAhead: 1)) }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Later").font(CoveType.ui(Tokens.Size.sm, .medium))
+                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                        }
+                        .padding(.horizontal, 12).frame(height: 28)
+                        .foregroundStyle(Tokens.textPrimary)
+                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink3))
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 18).padding(.bottom, 14)
+            .padding(.horizontal, 20)
+            // How long is left: it holds still while the pointer is on the card.
+            TimelineView(.animation(minimumInterval: 0.1)) { _ in
+                let total = max(1, alert.stay ?? 40)
+                let left = max(0, min(1, model.alertDeadline.timeIntervalSinceNow / total))
+                GeometryReader { g in
+                    Capsule().fill(Accent.now.opacity(0.55)).frame(width: g.size.width * left, height: 3)
+                }
+                .frame(height: 3)
+            }
+            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
         }
+        .onHover { model.alertPaused = $0 }
     }
 
     /// A message: Glim holds it out, with the app, who it is from and all it says.
@@ -489,5 +515,36 @@ struct AlertView: View {
             }
         }
         .frame(height: geometry.notch.height)
+    }
+}
+
+
+/// Glim on a reminder: she bobs, a soft ring breathes behind her, and a tap makes her cheer.
+struct ReminderGlim: View {
+    let mood: GlimMood
+    /// A warning (a deadline passed) rocks her a little faster.
+    var level = false
+    @State private var cheer = false
+
+    var body: some View {
+        TimelineView(.animation) { t in
+            let time = t.date.timeIntervalSinceReferenceDate
+            let bob = sin(time * (level ? 5 : 3)) * 3
+            let tilt = sin(time * (level ? 7 : 2)) * (level ? 5 : 2)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Accent.now.opacity(0.35), .clear], center: .center, startRadius: 4, endRadius: 54))
+                    .frame(width: 108, height: 108).scaleEffect(1 + 0.06 * sin(time * 2))
+                GlimView(mood: cheer ? .joy : mood, scale: 3.4, look: .zero).frame(width: 92, height: 92)
+                    .rotationEffect(.degrees(tilt)).offset(y: bob)
+            }
+        }
+        .frame(width: 100, height: 100)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            Sounds.play(.happy)
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { cheer = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { cheer = false }
+        }
+        .help("Pat Glim")
     }
 }

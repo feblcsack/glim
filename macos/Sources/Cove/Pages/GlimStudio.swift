@@ -179,8 +179,8 @@ struct GlimStudio: View {
                     }
                     StudioRow(label: "Sounds") {
                         HStack(spacing: 8) {
-                            Switch(isOn: $settings.sounds, label: "Sounds")
-                            if !Rendering.snapshot { Slider(value: $settings.soundVolume, in: 0...1).frame(width: 120).disabled(!settings.sounds) }
+                            Switch(isOn: Binding(get: { settings.allSounds }, set: { settings.allSounds = $0 }), label: "Sounds")
+                            if !Rendering.snapshot { Slider(value: $settings.soundVolume, in: 0...1).frame(width: 120).disabled(!settings.allSounds) }
                         }
                     }
                     HStack {

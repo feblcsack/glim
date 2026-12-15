@@ -3,6 +3,15 @@
 Glim's releases (Glim was called Cove until 1.0.0).
 
 
+## 1.1.2 · 15 Dec 2026
+
+- A reminder no longer opens the notch when the pointer reaches Done: the card waits while the pointer is on it, and the notch only opens again after the pointer has left and come back.
+- Reminder alarms always sound, with the interface sounds off or on, at a volume of their own (Settings → Day → Reminders). Each interface sound has its own switch now: the notch opening and closing, taps and swipes, Glim's chirps, typing and messages.
+- Remind me in any time you type (minutes, hours or days), and the same for "remind me before" on events and tasks. The Later menu on a reminder adds 15 min, 30 min, 1 h, 2 h and tomorrow at 9:00.
+- A task's deadline is a date and a time to the minute, set when you add it or later in its details.
+- Adding on Calendar asks first: an Event (start and length), a Deadline (a moment, in Reminders), a Task (a day and time) or a To-do (no time), so a deadline no longer asks for a length.
+- The reminder card: Glim is bigger and moves, a tap makes her cheer, and a line shows how long the card will stay.
+
 ## 1.1.1 · 15 Dec 2026
 
 - The island folds up again after you type something (a timer, a task, a reminder). It used to stay open until you went fullscreen and back.
