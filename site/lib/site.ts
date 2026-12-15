@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-export const VERSION = '1.1.2';
+export const VERSION = '1.1.3';
 export const OWNER = 'feblcsack';
 export const NAME = 'glim';
 export const REPO = `https://github.com/${OWNER}/${NAME}`;

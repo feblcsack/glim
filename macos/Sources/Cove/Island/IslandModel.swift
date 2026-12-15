@@ -394,7 +394,9 @@ final class IslandModel: ObservableObject {
         let numbers = Set(ids.compactMap { ($0 as? NSNumber)?.uint64Value })
         guard let first = bottles.items.first(where: { numbers.contains($0.id) }) else { return }
         landed = first
-        show(IslandAlert(kind: "bottle", symbol: "envelope", title: "A bottle washed up", detail: first.text, tone: Tokens.info))
+        // Held out like a reminder: Glim, big, with the note itself and Done / Snooze, and the alarm.
+        show(IslandAlert(kind: "bottle", symbol: "envelope", title: first.text, detail: "A bottle washed up · from you, earlier", tone: Tokens.info,
+                         glim: .curious, big: true, snoozeText: first.text, stay: Double(remind.prefs.stay), ring: "reminder"))
     }
 
     private func everyFewSeconds() {

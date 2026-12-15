@@ -17,7 +17,7 @@ enum Snapshot {
             ("closed", { _ in }),
             ("alert-volume", { $0.preview(alert: IslandAlert(kind: "volume", symbol: "speaker.wave.2", title: "Volume", level: 0.62)) }),
             ("alert-charging", { $0.preview(alert: IslandAlert(kind: "charging", symbol: "bolt", title: "Charging", detail: "57%", level: 0.57, tone: Tokens.good)) }),
-            ("alert-bottle", { $0.preview(alert: IslandAlert(kind: "bottle", symbol: "envelope", title: "A bottle washed up", detail: "Export the app icons before standup", tone: Tokens.info)) }),
+            ("alert-bottle", { $0.preview(alert: IslandAlert(kind: "bottle", symbol: "envelope", title: "Export the app icons before standup", detail: "A bottle washed up · from you, earlier", tone: Tokens.info, glim: .curious, big: true, snoozeText: "x")) }),
             ("open-home", { $0.open = true; $0.page = .home }),
             ("open-focus", { $0.open = true; $0.page = .timer }),
             ("open-tasks", { $0.open = true; $0.page = .tasks }),

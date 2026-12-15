@@ -3,6 +3,10 @@
 Glim's releases (Glim was called Cove until 1.0.0).
 
 
+## 1.1.3 · 15 Dec 2026
+
+- A bottle that washes up is held out like a reminder: Glim big, the note you left yourself, Done and Snooze, and the alarm.
+
 ## 1.1.2 · 15 Dec 2026
 
 - A reminder no longer opens the notch when the pointer reaches Done: the card waits while the pointer is on it, and the notch only opens again after the pointer has left and come back.
