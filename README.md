@@ -43,7 +43,7 @@ swift build -c release
 
 ### Linux and Windows
 
-The repository also holds a GNOME Shell extension with a daemon (`gnome-extension/`, `install.sh`) and a Windows 11 app (`crates/`). They are not packaged for Glim yet; [the docs](https://glim-notch.vercel.app/docs/install) show how to build them.
+The repository also holds a GNOME Shell extension with a daemon (`gnome-extension/`, `install.sh`) and a Windows 11 app (`crates/`). Windows has a setup (`Glim-Setup.exe`, Windows 11 x64) on the [releases page](https://github.com/feblcsack/glim/releases/latest); GNOME is built with `install.sh`. See [the docs](https://glim-notch.vercel.app/docs/install).
 
 ## How light it is
 

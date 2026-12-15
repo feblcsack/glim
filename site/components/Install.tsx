@@ -3,13 +3,13 @@
 
 import {useEffect, useState} from 'react';
 import {DOWNLOADS, LINUX_INSTALL, RELEASES, VERSION, detectOs, type Os} from '@/lib/site';
-import {OsMark} from './Hero';
+import {OsMark} from './Os';
 
 const PLATFORMS: {os: Os; name: string; needs: string; href: string; button: string; after: string}[] = [
   {os: 'macos', name: 'macOS', needs: 'macOS 13 or later, Intel and Apple silicon', href: DOWNLOADS.macos, button: 'Download Glim.dmg',
     after: 'Open the disk image and drag Glim to Applications. The first time, right-click Glim and choose Open: it isn’t notarized yet.'},
-  {os: 'windows', name: 'Windows', needs: 'Windows 11, x64', href: '/docs/install/#windows', button: 'Build from source',
-    after: 'There is no Windows installer yet. The docs show how to build the app from source.'},
+  {os: 'windows', name: 'Windows', needs: 'Windows 11, x64', href: DOWNLOADS.windows, button: 'Get the Windows setup',
+    after: 'Run the setup. Windows may show SmartScreen because the setup isn’t signed yet: choose More info, then Run anyway.'},
   {os: 'linux', name: 'Linux', needs: 'GNOME Shell 46 to 51', href: '/docs/install/#linux', button: 'Install on GNOME',
     after: 'Run the one line below. It installs the daemon and the Shell extension for you.'},
 ];
@@ -26,7 +26,7 @@ export function Install() {
   return (
     <section className="install" id="install">
       <h2>Bring Glim home.</h2>
-      <p className="lede">One universal app for every Mac since 2017. Version {VERSION}, from GitHub Releases.</p>
+      <p className="lede">One universal app for every Mac since 2017, a setup for Windows 11 and a GNOME extension. Version {VERSION}, from GitHub Releases.</p>
       <div className="platforms">
         {PLATFORMS.map(p => (
           <div key={p.os} className={`platform ${os === p.os ? 'yours' : ''}`}>

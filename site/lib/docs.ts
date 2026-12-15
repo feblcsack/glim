@@ -27,7 +27,7 @@ export const DOCS: Doc[] = [
   },
   {
     slug: 'install', group: 'Getting started', title: 'Install',
-    summary: 'Download Glim for Mac, open it the first time, and build it for Linux or Windows.',
+    summary: 'Download Glim for Mac or Windows, open it the first time, and build it for Linux.',
     sections: [
       {id: 'mac', title: 'Mac', blocks: [
         {steps: [
@@ -48,7 +48,9 @@ export const DOCS: Doc[] = [
         'Log out and back in once so GNOME Shell loads the extension.',
       ]},
       {id: 'windows', title: 'Windows', blocks: [
-        'The Windows app is built from source for now. You need Rust and the Windows SDK:',
+        'Download Glim-Setup.exe from the website or GitHub Releases and run it. It is for Windows 11 on 64-bit PCs.',
+        {note: 'The setup isn’t signed yet, so SmartScreen may warn once: choose More info, then Run anyway.'},
+        'To build it yourself you need Rust and the Windows SDK:',
         {code: 'git clone https://github.com/feblcsack/glim\ncd glim\ncargo build --release -p cove-windows', lang: 'sh'},
       ]},
       {id: 'build-mac', title: 'Build the Mac app yourself', blocks: [

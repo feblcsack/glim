@@ -8,12 +8,15 @@ export const LINUX_INSTALL = `curl -fsSL https://raw.githubusercontent.com/${OWN
 /** Always the newest release's disk image: the asset keeps its name from release to release. */
 export const DOWNLOADS = {
   macos: `${REPO}/releases/latest/download/Glim.dmg`,
-  windows: '/docs/install/#windows',
+  /** Windows setup, copied under a fixed name by the release workflow. */
+  windows: RELEASES, // becomes the direct Glim-Setup.exe link once a release carries it
 };
 export type Os = 'macos' | 'windows' | 'linux';
 export function detectOs(): Os {
   if (typeof navigator === 'undefined') return 'macos';
   const p = `${navigator.platform} ${navigator.userAgent}`.toLowerCase();
+  // A phone or tablet can't run Glim: show the Mac's download, the app people most often look for from one.
+  if (/android|iphone|ipad|ipod|mobile/.test(p)) return 'macos';
   if (p.includes('win')) return 'windows';
   if (p.includes('linux') || p.includes('x11')) return 'linux';
   return 'macos';

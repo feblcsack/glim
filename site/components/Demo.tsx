@@ -63,7 +63,7 @@ export function Demo() {
   const state = open ? 'open' : alert ? 'alert' : 'closed';
 
   return (
-    <div className="desk" onPointerDown={touch}>
+    <div className="desk" onPointerDown={touch} onClick={e => { if (!pinned && open && !(e.target as Element).closest('.gi, .desk-try')) setOpen(false); }}>
       <div className="desk-sea" aria-hidden />
       <div className="desk-bar">
         <span className="desk-apple" aria-hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z" /></svg></span>
@@ -72,8 +72,9 @@ export function Demo() {
       </div>
 
       <div className={`gi ${state}`}
-        onPointerEnter={() => { touch(); openIt(); }}
-        onPointerLeave={() => { if (!pinned) setOpen(false); }}>
+        onPointerEnter={e => { if (e.pointerType !== 'mouse') return; touch(); openIt(); }}
+        onPointerLeave={e => { if (e.pointerType === 'mouse' && !pinned) setOpen(false); }}
+        onClick={() => { if (!open) { touch(); openIt(); } }}>
         <div className="gi-closed" aria-hidden={state !== 'closed'}>
           <span className="figure">{clock}</span>
           <Eyes activity={null} mood="idle" cell={3} />

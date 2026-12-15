@@ -121,13 +121,13 @@ jobs:
             gh release create "$tag" "${files[@]}" --draft --title "Cove ${tag#v}" --notes-file notes.md
           fi
 
-  # Cove for Windows 11's setup, attached to the same release. Off until Windows ships: it runs only with the
-  # repository variable COVE_WINDOWS set to true (Settings → Secrets and variables → Actions → Variables).
+  # Glim for Windows 11's setup, attached to the same release. On by default; set the repository variable
+  # COVE_WINDOWS to false (Settings → Secrets and variables → Actions → Variables) to skip it.
   windows:
     # After Linux's (which makes the release), or alone for a fix for Windows only.
     needs: [plan, package]
     if: >-
-      always() && vars.COVE_WINDOWS == 'true' && needs.plan.result == 'success' &&
+      always() && vars.COVE_WINDOWS != 'false' && needs.plan.result == 'success' &&
       (needs.package.result == 'success' || needs.package.result == 'skipped') &&
       (needs.plan.outputs.platforms == 'all' || needs.plan.outputs.platforms == 'windows')
     runs-on: windows-latest
@@ -358,6 +358,9 @@ jobs:
           fi
           gh release upload "$tag" dist/*.sha256 --clobber
           gh release upload "$tag" dist/*.exe --clobber
+          # The website's "Download for Windows" asks for this fixed name, so the link never changes with the version.
+          cp dist/cove-*-windows-x64-setup.exe dist/Glim-Setup.exe
+          gh release upload "$tag" dist/Glim-Setup.exe --clobber
 
   # The Mac: one universal Cove.app (Apple silicon and Intel) in a disk image, built by scripts/package-macos.sh.
   # Ad-hoc signed unless the secrets for a Developer ID are set: MACOS_CERTIFICATE (a .p12, base64),

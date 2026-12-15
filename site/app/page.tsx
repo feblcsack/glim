@@ -10,6 +10,9 @@ import {Glim} from '@/components/Pixels';
 import {CoveShore} from '@/components/Scenes';
 import {Studio} from '@/components/Studio';
 import {Numbers} from '@/components/Numbers';
+import {Touches} from '@/components/Touches';
+import {Reveal} from '@/components/Reveal';
+import {Marquee} from '@/components/Marquee';
 import {DOWNLOADS, REPO} from '@/lib/site';
 
 const MUSIC: Tab[] = [
@@ -120,6 +123,7 @@ const FAQ: {q: string; a: string}[] = [
   {q: 'Why does macOS say it can’t check Glim?', a: 'Glim isn’t notarized by Apple yet. Right-click Glim in Applications and choose Open, or allow it under System Settings → Privacy & Security. You only do this once.'},
   {q: 'How does she know I’m coding or watching?', a: 'From the app in front and what’s playing, read on your Mac and never sent anywhere. Xcode or a terminal is coding, Messages or Slack is chatting, a playing video is watching. You can turn the icons off in the Eyes page.'},
   {q: 'Where does the weather come from?', a: 'From Open-Meteo, free and without an account. Glim asks six forecast models about rain, so she can say how sure she is, and warns you once a day when it gets very hot or cold.'},
+  {q: 'Does it work on Windows?', a: 'Yes. Download Glim-Setup.exe for Windows 11 (x64) and run it. The setup isn’t signed yet, so SmartScreen may ask once: choose More info, then Run anyway. Some Mac-only pages, like Harbor sync and Today, come to Windows later.'},
   {q: 'Does it drain my battery?', a: 'No. With only her eyes on, Glim uses about 0.2% of one core. On battery she swims slower, in Low Power Mode she only shows her eyes, and after two minutes away every timer stops.'},
   {q: 'What happens to files I drop on the notch?', a: 'They go on the Shelf. Glim keeps a copy in her own folder, so they stay there between launches until you drag them out or remove them. Removing one moves Glim’s copy to the Trash.'},
   {q: 'Can Glim show my WhatsApp and other notifications?', a: 'Yes. macOS doesn’t pass other apps’ notifications to apps, so Glim reads the notification log the system keeps, which needs Full Disk Access once. It stays on your Mac. Set an app’s alert style to None in System Settings if you don’t want macOS to show its own banner as well.'},
@@ -130,9 +134,12 @@ export default function Home() {
   return (
     <>
       <Nav />
+      <Reveal />
 
       <main>
         <Hero />
+
+        <Marquee />
 
         <Looks />
 
@@ -180,6 +187,8 @@ export default function Home() {
           earbuds and their charge shows up before the music does.
         </Feature>
 
+        <Touches />
+
         <section className="pages" id="pages">
           <h2>Every page, one hover away.</h2>
           <p className="lede">Grouped like Lumi&apos;s categories: swipe sideways with two fingers to move between them. Turn off the pages you don&apos;t need.</p>
@@ -211,6 +220,7 @@ export default function Home() {
             <p>Free, open source and light enough to forget she is there: about 0.4% of one core while she waits.</p>
             <div className="actions">
               <a className="btn-primary" href={DOWNLOADS.macos}>Download for macOS</a>
+              <a className="btn-quiet" href={DOWNLOADS.windows}>Download for Windows</a>
               <a className="btn-quiet" href="/docs/">Read the docs</a>
             </div>
           </div>
@@ -218,7 +228,7 @@ export default function Home() {
         <div className="footer-top">
           <div className="footer-brand">
             <a className="logo" href="#top"><img src="/icon-64.png" width={24} height={24} alt="" />Glim</a>
-            <p>A jellyfish in your notch. Free software for Mac, made by <a href="https://github.com/feblcsack">Alfin</a>.</p>
+            <p>A jellyfish in your notch. Free software for Mac and Windows, made by <a href="https://github.com/feblcsack">Alfin</a>.</p>
           </div>
           <div className="footer-links">
             <div><b>Glim</b><a href="#music">Features</a><a href="#eyes">Eyes</a><a href="#faq">FAQ</a></div>
@@ -229,7 +239,9 @@ export default function Home() {
         <div className="footer-bottom">
           <span>© 2026 Alfin and Glim contributors</span>
           <span>Free software under the GPL-3.0</span>
+          <a className="to-top" href="#top">Back to top <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg></a>
         </div>
+        <div className="footer-mark" aria-hidden>Glim</div>
         <CoveShore />
       </footer>
     </>
