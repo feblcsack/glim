@@ -3,6 +3,15 @@
 Glim's releases (Glim was called Cove until 1.0.0).
 
 
+## 1.1.1 · 15 Dec 2026
+
+- The island folds up again after you type something (a timer, a task, a reminder). It used to stay open until you went fullscreen and back.
+- Reminders are no longer a flash: Glim opens the notch, big, with what to remember and Done and Snooze buttons, and stays out for 40 seconds (Settings → Day → Reminders). Water, eyes and stretch, the end of a timer, heat, cold and rain use the same card.
+- Remind me before: each event can have its own (5 min, 15 min, 30 min, 1 h, 5 h, 1 day, any mix), and Settings sets the default. Tasks can have a deadline, a priority and their own reminders, and show as overdue in red.
+- Reminders have "in 5, 10, 15, 30 min or 1 h" buttons, and Glim sounds off with her voice or an alarm bell (or stays silent) for anything that needs you.
+- Events can be deleted (a repeating one, only this or this and later), and so can deadlines from Reminders.
+- A Refresh button on Calendar and in Settings asks Google Calendar and the other accounts to sync now.
+
 ## 1.1.0 · 15 Dec 2026
 
 - Notifications from other apps come to Glim: a small row in the notch with the app's icon, and an Inbox page that keeps the last thirty. macOS doesn't hand them to apps, so Glim reads the log the system keeps; that needs Full Disk Access, once, and stays on the Mac.

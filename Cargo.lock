@@ -312,7 +312,7 @@ dependencies = [
 
 [[package]]
 name = "cove-assistant"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -320,7 +320,7 @@ dependencies = [
 
 [[package]]
 name = "cove-core"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "base64 0.22.1",
  "chacha20poly1305",
@@ -334,7 +334,7 @@ dependencies = [
 
 [[package]]
 name = "cove-daemon"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "anyhow",
  "cove-assistant",
@@ -361,7 +361,7 @@ dependencies = [
 
 [[package]]
 name = "cove-ffi"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "base64 0.22.1",
  "cove-core",
@@ -371,7 +371,7 @@ dependencies = [
 
 [[package]]
 name = "cove-shelf"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "env_logger",
  "gdk4-x11",
@@ -384,7 +384,7 @@ dependencies = [
 
 [[package]]
 name = "cove-whisper"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "cove-core",
  "libc",
@@ -394,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "cove-windows"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "cove-assistant",
  "cove-core",
