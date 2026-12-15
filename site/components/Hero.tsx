@@ -5,6 +5,8 @@ import {useEffect, useState} from 'react';
 import {DOWNLOADS, REPO, VERSION, detectOs, type Os} from '@/lib/site';
 import {count, useRepo} from '@/lib/useRepo';
 import {Demo} from './Demo';
+import {Pond} from './Pond';
+import './micro.css';
 
 const NAMES: Record<Os, string> = {macos: 'macOS', windows: 'Windows', linux: 'Linux'};
 
@@ -36,6 +38,7 @@ export function Hero() {
         </p>
       </div>
 
+      <Pond />
       <div className="hero-demo">
         <span className="sticker s1">free forever</span><span className="sticker s2">~0.4% cpu</span><span className="sticker s3">open source</span>
         <Demo />

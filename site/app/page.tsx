@@ -229,7 +229,7 @@ export default function Home() {
         <div className="footer-top">
           <div className="footer-brand">
             <a className="logo" href="#top"><img src="/icon-64.png" width={24} height={24} alt="" />Glim</a>
-            <p>A jellyfish in your notch. Free software for Mac.</p>
+            <p>A jellyfish in your notch. Free software for Mac, made by <a href="https://github.com/feblcsack">Alfin</a>.</p>
           </div>
           <div className="footer-links">
             <div><b>Glim</b><a href="#music">Features</a><a href="#eyes">Eyes</a><a href="#faq">FAQ</a></div>
@@ -238,7 +238,7 @@ export default function Home() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Glim contributors</span>
+          <span>© 2026 Alfin and Glim contributors</span>
           <span>Free software under the GPL-3.0</span>
         </div>
         <CoveShore />

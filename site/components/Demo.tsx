@@ -143,7 +143,7 @@ function Home({greet, welcome}: {greet: string; welcome: boolean}) {
       <div className="gh-hero">
         <div className="gh-glim"><Glim mood={welcome ? 'happy' : 'idle'} scale={3} label="Glim" /></div>
         <div className="gh-words">
-          <b>{welcome ? 'Hi, Rin' : `${greet}, Rin`}</b>
+          <b>{welcome ? 'Hi, Alfin' : `${greet}, Alfin`}</b>
           <div className="gh-temp"><span className="figure">28°</span><span><i>Partly cloudy</i><small>H 31° · L 25°</small></span></div>
           <small>Only 1 of 6 forecasts have rain: fine to go.</small>
         </div>
