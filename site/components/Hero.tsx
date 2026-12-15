@@ -20,7 +20,6 @@ export function Hero() {
   return (
     <header className="hero" id="top">
       <div className="hero-words">
-        <p className="label">Free for Mac · open source</p>
         <h1>A jellyfish lives in your notch.</h1>
         <p className="lede">
           Glim turns the top of your screen into a little island: music with its lyrics, your timer, your day, a shelf
@@ -40,10 +39,8 @@ export function Hero() {
 
       <Pond />
       <div className="hero-demo">
-        <span className="sticker s1">free forever</span><span className="sticker s2">~0.4% cpu</span><span className="sticker s3">open source</span>
         <Demo />
       </div>
-      <svg className="wave" viewBox="0 0 1200 36" preserveAspectRatio="none" aria-hidden><path d="M0 18 Q 50 0 100 18 T 200 18 T 300 18 T 400 18 T 500 18 T 600 18 T 700 18 T 800 18 T 900 18 T 1000 18 T 1100 18 T 1200 18" fill="none" stroke="#5ED3B1" strokeOpacity=".35" strokeWidth="2" /></svg>
     </header>
   );
 }

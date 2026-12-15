@@ -64,13 +64,7 @@ export function Demo() {
 
   return (
     <div className="desk" onPointerDown={touch}>
-      <div className="desk-sea" aria-hidden>
-        <i className="ray r1" /><i className="ray r2" /><i className="ray r3" /><i className="ray r4" />
-        {Array.from({length: 14}, (_, i) => <b key={i} className="bub" style={{left: `${(i * 37 + 11) % 100}%`, animationDelay: `${(i * 1.3) % 9}s`, animationDuration: `${9 + (i % 5) * 2}s`, width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2}} />)}
-        <span className="far j1"><Glim mood="idle" scale={5} label="" glow={false} /></span>
-        <span className="far j2"><Glim mood="idle" scale={3} label="" glow={false} /></span>
-        <svg className="floor" viewBox="0 0 1200 160" preserveAspectRatio="none"><path d="M0 110 C120 70 220 130 360 100 S600 60 760 104 S1040 120 1200 80 V160 H0Z" fill="#04090B" opacity=".9" /><path d="M0 138 C160 112 300 150 470 128 S800 110 960 136 S1120 130 1200 120 V160 H0Z" fill="#020507" /></svg>
-      </div>
+      <div className="desk-sea" aria-hidden />
       <div className="desk-bar">
         <span className="desk-apple" aria-hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z" /></svg></span>
         <b>Glim</b><span>File</span><span>Edit</span><span>View</span><span>Window</span>
@@ -137,7 +131,7 @@ function AlertRow({a}: {a: NonNullable<Alert>}) {
   );
 }
 
-function Home({greet, welcome}: {greet: string; welcome: boolean}) {
+export function Home({greet, welcome}: {greet: string; welcome: boolean}) {
   return (
     <div className="gh">
       <div className="gh-hero">
@@ -169,7 +163,7 @@ function Spark() {
   );
 }
 
-function Music() {
+export function Music() {
   return (
     <div className="gm">
       <div className="gm-cover" />
@@ -182,7 +176,7 @@ function Music() {
   );
 }
 
-function Focus() {
+export function Focus() {
   const [run, setRun] = useState(false);
   const [left, setLeft] = useState(25 * 60);
   useEffect(() => {
@@ -211,7 +205,7 @@ function Focus() {
   );
 }
 
-function Weather() {
+export function Weather() {
   const pts = [31, 32, 32, 32, 32, 31, 30, 30, 29, 29];
   const d = pts.map((v, i) => `${i ? 'L' : 'M'}${i * 42 + 10} ${70 - (v - 28) * 14}`).join(' ');
   return (
@@ -226,7 +220,7 @@ function Weather() {
   );
 }
 
-function Inbox() {
+export function Inbox() {
   const rows = [
     {c: '#25D366', t: 'W', a: 'Rani', b: 'are we still on for 3?', w: 'now'},
     {c: '#E5766B', t: 'M', a: 'Mail', b: 'Your invoice for December', w: '4m'},
@@ -237,6 +231,36 @@ function Inbox() {
       {rows.map(r => (
         <div key={r.a} className="gi-row"><i style={{background: r.c}}>{r.t}</i><span><b>{r.a}</b><small>{r.b}</small></span><small>{r.w}</small></div>
       ))}
+    </div>
+  );
+}
+
+/** A message as Glim brings it: she holds it out with the app, the sender and all of the text. */
+export function MessageCard() {
+  return (
+    <div className="gmsg">
+      <div className="gmsg-glim"><Glim mood="curious" scale={2.6} label="Glim" /><i>W</i></div>
+      <div className="gmsg-words">
+        <small>WhatsApp</small>
+        <b>Rani</b>
+        <p>are we still on for 3? I can move it to 4 if you need more time, just tell me and I will book the room.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Calendar with the day summarised and one event opened. */
+export function CalendarView() {
+  const days = [['Sun', 13], ['Mon', 14], ['Tue', 15], ['Wed', 16], ['Thu', 17], ['Fri', 18], ['Sat', 19]] as const;
+  return (
+    <div className="gcal">
+      <div className="gcal-chips"><span>3 events</span><span>3.5 h booked</span><span>2 due this week</span><span>Deep work in 40 min</span></div>
+      <div className="gcal-week">{days.map(([d, n]) => <div key={d} className={n === 15 ? 'on' : ''}><small>{d}</small><b className="figure">{n}</b><i /></div>)}</div>
+      <div className="gcal-list">
+        <div className="gcal-ev"><i style={{background: '#7FB4D6'}} /><span><b>Standup</b><small>10:00 – 10:15</small></span><button>Join</button></div>
+        <div className="gcal-ev sel"><i style={{background: '#FF7AA2'}} /><span><b>Deep work: Harbor</b><small>14:00 – 16:00 · 2 h · Studio calendar</small></span></div>
+        <div className="gcal-ev"><i style={{background: '#B692F6'}} /><span><b>Design review</b><small>16:30 – 17:00</small></span></div>
+      </div>
     </div>
   );
 }

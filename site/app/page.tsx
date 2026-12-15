@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {Feature, type Tab} from '@/components/Feature';
-import {Hero, GitHubMark} from '@/components/Hero';
+import {Hero} from '@/components/Hero';
+import {Nav} from '@/components/Nav';
+import {Looks} from '@/components/Looks';
+import {Faq} from '@/components/Faq';
 import {Install} from '@/components/Install';
 import {Icon, type IconName} from '@/components/Island';
 import {Glim} from '@/components/Pixels';
@@ -126,19 +129,12 @@ const FAQ: {q: string; a: string}[] = [
 export default function Home() {
   return (
     <>
-      <nav className="nav">
-        <a className="logo" href="#top"><img src="/icon-64.png" width={24} height={24} alt="" />Glim</a>
-        <div className="nav-pill">
-          <a href="#music">Features</a>
-          <a href="#eyes">Eyes</a>
-          <a href="/docs/">Docs</a>
-          <a href="#install">Download</a>
-        </div>
-        <a className="nav-git" href={REPO}><GitHubMark />GitHub</a>
-      </nav>
+      <Nav />
 
       <main>
         <Hero />
+
+        <Looks />
 
         <Studio />
 
@@ -203,14 +199,7 @@ export default function Home() {
 
         <section className="faq" id="faq">
           <h2>Questions people ask.</h2>
-          <div className="faq-grid">
-            {FAQ.map(f => (
-              <details key={f.q}>
-                <summary>{f.q}<Chevron /></summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
+          <Faq items={FAQ} />
         </section>
       </main>
 
