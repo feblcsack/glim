@@ -180,6 +180,10 @@ struct TodayPage: View {
                             Spacer()
                             Text(item.due.formatted(.relative(presentation: .named))).font(CoveType.ui(Tokens.Size.xs)).mutedText()
                         }
+                        .contextMenu {
+                            Button("Mark done") { model.calendar.complete(item) }
+                            Button("Delete", role: .destructive) { model.calendar.remove(item) }
+                        }
                     }
                 }
             }
@@ -309,6 +313,7 @@ struct CalendarPage: View {
                 if !cal.isDateInToday(focus) {
                     QuietButton(title: "Today") { model.calendar.focus = cal.startOfDay(for: .now) }
                 }
+                RefreshButton()
                 IconButton(symbol: "info.circle", size: 13, label: "What the colours mean") { legend.toggle() }
                     .popover(isPresented: $legend, arrowEdge: .bottom) { Legend().environmentObject(model) }
                 IconButton(symbol: month ? "rectangle.split.3x1" : "calendar", size: 13, label: month ? "Show one week" : "Show the month") { month.toggle() }
@@ -452,6 +457,10 @@ struct EventRow: View {
         .contextMenu {
             ForEach(model.calendar.style.categories) { cat in
                 Button("Show as \(cat.name)") { model.calendar.style.events[event.id] = cat.id }
+            }
+            Divider()
+            Button("Delete event", role: .destructive) {
+                if let why = model.calendar.remove(event) { model.say("Couldn't delete", why, mood: .worried) } else { Sounds.play(.close) }
             }
         }
     }
@@ -728,7 +737,8 @@ struct NotesPage: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: note.color).opacity(0.10)))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: note.color).opacity(0.35)))
                         .onChange(of: text) { model.notes.update(id, text: $0); Sounds.play(.type) }
-                        .onHover { if $0 { model.holdOpen = true } }
+                        .onHover { model.holdOpen = $0 }
+                        .onDisappear { model.holdOpen = false }
                     HStack(spacing: 8) {
                         QuietButton(title: model.notes.isFloating(id) ? "Fold back" : "Float on desktop", symbol: "pin") { model.notes.toggleFloat(id) }
                         QuietButton(title: "Colour", symbol: "paintpalette") { model.notes.recolour(id) }
@@ -780,8 +790,9 @@ struct HabitChips: View {
                 TextField("Habit", text: $name).textFieldStyle(.plain).font(CoveType.ui(Tokens.Size.sm)).frame(width: 80)
                     .onSubmit {
                         if !name.trimmingCharacters(in: .whitespaces).isEmpty { model.habits.add(name) }
-                        name = ""; adding = false
+                        name = ""; adding = false; model.holdOpen = false
                     }
+                    .onDisappear { model.holdOpen = false }
             } else {
                 Button { adding = true; model.holdOpen = true } label: {
                     Image(systemName: "plus").font(.system(size: 10, weight: .medium)).mutedText().frame(width: 24, height: 24)
@@ -869,6 +880,14 @@ struct EventDetail: View {
     @EnvironmentObject var model: IslandModel
     let event: DayEvent
     let category: EventCategory
+    @State private var confirming = false
+    @State private var problem: String?
+
+    private func delete(future: Bool) {
+        if let why = model.calendar.remove(event, future: future) { problem = why; return }
+        Sounds.play(.close)
+        model.say("Deleted", event.title, mood: .happy)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -880,6 +899,24 @@ struct EventDetail: View {
             if !event.location.isEmpty { row("mappin.and.ellipse", event.location) }
             row("calendar", event.calendarName + " · " + category.name)
             if let left = untilText { row("hourglass", left) }
+            if event.end > .now && !event.allDay {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Remind me before").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+                        Spacer()
+                        if model.calendar.style.leads?[event.id] != nil {
+                            Button("Use default") { model.calendar.style.leads?[event.id] = nil }
+                                .buttonStyle(.plain).font(CoveType.ui(Tokens.Size.xs)).foregroundStyle(Accent.now)
+                        }
+                    }
+                    LeadChips(leads: Binding(get: { model.calendar.style.leads?[event.id] ?? model.remind.prefs.leads },
+                                             set: { v in
+                        var all = model.calendar.style.leads ?? [:]
+                        all[event.id] = v
+                        model.calendar.style.leads = all
+                    }))
+                }
+            }
             HStack(spacing: 8) {
                 if let link = event.link, event.end > .now {
                     QuietButton(title: "Join", symbol: "video", primary: true) { NSWorkspace.shared.open(link) }
@@ -887,9 +924,22 @@ struct EventDetail: View {
                 QuietButton(title: "Open in Calendar", symbol: "arrow.up.right") {
                     if let url = URL(string: "ical://") { NSWorkspace.shared.open(url) }
                 }
+                Spacer(minLength: 0)
+                QuietButton(title: "Delete", symbol: "trash") { confirming = true }
+            }
+            if confirming {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(model.calendar.repeats(event) ? "This event repeats." : "Delete this event?").font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                    HStack(spacing: 6) {
+                        QuietButton(title: model.calendar.repeats(event) ? "Only this one" : "Delete", symbol: "trash", primary: true) { delete(future: false) }
+                        if model.calendar.repeats(event) { QuietButton(title: "This and later") { delete(future: true) } }
+                        QuietButton(title: "Keep") { confirming = false }
+                    }
+                    if let problem { Text(problem).font(CoveType.ui(Tokens.Size.xs)).foregroundStyle(Tokens.error) }
+                }
             }
         }
-        .padding(14).frame(width: 280, alignment: .leading)
+        .padding(14).frame(width: 300, alignment: .leading)
         .background(Tokens.ink1)
     }
 
@@ -949,5 +999,22 @@ struct DaySummary: View {
         .padding(.horizontal, 8).frame(height: 22)
         .background(Capsule().fill(Tokens.ink2))
         .overlay(Capsule().strokeBorder(Tokens.line))
+    }
+}
+
+
+/// Refresh the calendars now (Google, iCloud…): spins while the accounts sync, and says when it last did.
+struct RefreshButton: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        Button { Sounds.play(.tap); model.calendar.refresh() } label: {
+            Image(systemName: "arrow.clockwise").font(.system(size: 12)).primaryText().frame(width: 28, height: 28)
+                .rotationEffect(.degrees(model.calendar.syncing ? 360 : 0))
+                .animation(model.calendar.syncing ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: model.calendar.syncing)
+        }
+        .buttonStyle(.plain)
+        .help(model.calendar.lastSynced.map { "Refresh from Google Calendar. Synced " + $0.formatted(.relative(presentation: .named)) } ?? "Refresh from Google Calendar")
+        .accessibilityLabel("Refresh the calendar")
     }
 }

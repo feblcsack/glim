@@ -7,7 +7,7 @@ import AVFoundation
 import Foundation
 
 enum Sound: String, CaseIterable {
-    case tap, toggleOn, toggleOff, type, swipe, open, close, pop, success, hello, happy, sad, alert
+    case tap, toggleOn, toggleOff, type, swipe, open, close, pop, success, hello, happy, sad, alert, alarm, glimCall
 }
 
 enum Sounds {
@@ -46,9 +46,20 @@ enum Sounds {
         let i = (next[sound] ?? 0) % list.count
         next[sound] = i + 1
         let player = list[sound == .type ? Int.random(in: 0..<list.count) : i]
-        player.volume = Float(settings.soundVolume) * level(sound)
+        // The alarm and her call are meant to be heard: never quieter than half volume.
+        let loud = sound == .alarm || sound == .glimCall
+        player.volume = Float(loud ? max(settings.soundVolume, 0.5) : settings.soundVolume) * level(sound)
         player.currentTime = 0
         player.play()
+    }
+
+    /// The sound for a reminder or a warning, as the Reminders setting says: her voice, a repeating bell, or none.
+    static func ring(_ kind: String) {
+        switch ReminderCenter.shared.prefs.alarm {
+        case "chime": play(.alarm)
+        case "off": break
+        default: play(.glimCall)
+        }
     }
 
     private static func level(_ sound: Sound) -> Float {
@@ -56,6 +67,7 @@ enum Sounds {
         case .type: 0.35
         case .tap, .toggleOn, .toggleOff: 0.45
         case .swipe: 0.5
+        case .alarm, .glimCall: 0.9
         default: 0.6
         }
     }
@@ -91,6 +103,14 @@ enum Sounds {
         case .happy: return chirp([(880, 0.06), (1320, 0.08)])
         case .sad: return chirp([(660, 0.08), (440, 0.12)])
         case .alert: return chirp([(990, 0.05), (0, 0.03), (990, 0.05)])
+        case .alarm:
+            // A bell phrase, three times: ding-ding-dong, easy to hear from across the room.
+            var one: [Double] = []
+            for _ in 0..<3 { one += tone([(1047, 0.16), (1319, 0.16), (1568, 0.34)], shape: .bell) + [Double](repeating: 0, count: Int(rate * 0.18)) }
+            return one
+        case .glimCall:
+            // Glim calling you: a rising 8-bit "hey, hey, heeey".
+            return chirp([(988, 0.07), (1319, 0.07), (1760, 0.10), (0, 0.07), (988, 0.07), (1319, 0.07), (1760, 0.10), (0, 0.07), (1319, 0.08), (1760, 0.08), (2093, 0.22)])
         }
     }
 

@@ -167,6 +167,8 @@ final class IslandController {
         }
     }
 
+    private func left0(_ d: Date?) -> Date { d ?? .now }
+
     /// Opens on a resting pointer, closes when it leaves, and lets clicks through outside the island.
     private func track() {
         let mouse = NSEvent.mouseLocation
@@ -192,7 +194,10 @@ final class IslandController {
             hoverSince = nil
             if model.open {
                 if leftAt == nil { leftAt = .now }
-                if let left = leftAt, Date().timeIntervalSince(left) > model.settings.closeDelay, !model.holdOpen, !model.pinned, !model.dropping {
+                // Something typed can hold the island open, but not forever: after 20 s away it folds up anyway
+                // (the prompter, which plays on purpose, is the exception).
+                let held = model.holdOpen && !(model.page == .prompter ? false : Date().timeIntervalSince(left0(leftAt)) > 20)
+                if let left = leftAt, Date().timeIntervalSince(left) > model.settings.closeDelay, !held, !model.pinned, !model.dropping {
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) { model.open = false }
                 }
             }
@@ -212,6 +217,10 @@ final class IslandGeometry: ObservableObject {
             // Compact, as Lumi's: just big enough for a page, which scrolls when it has more to show.
             let extra = notch.hardware ? notch.height - 24 : 0
             return CGSize(width: model.settings.large ? 600 : 500, height: (model.settings.large ? 350 : 316) + extra)
+        }
+        if model.alert?.big == true {
+            // A reminder: the island opens a little, Glim big on the left, the words, and Done and Snooze under them.
+            return CGSize(width: max(notch.width + 250, 460), height: notch.height + 128)
         }
         if model.alert != nil {
             // A small bar under the notch: one row, never a panel.

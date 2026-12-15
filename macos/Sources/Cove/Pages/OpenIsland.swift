@@ -245,9 +245,12 @@ struct Field: View {
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink3))
             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(focused ? Accent.now.opacity(0.6) : Tokens.line))
             .focused($focused)
-            .onSubmit { Sounds.play(.pop); submit(); text = "" }
-            .onChange(of: focused) { model.holdOpen = $0 }
-            .onChange(of: text) { _ in Sounds.play(.type) }
+            // The island stays open only while there is something being typed. After Return (or an empty field) the
+            // focus is let go, so the island can fold up again when the pointer leaves.
+            .onSubmit { Sounds.play(.pop); submit(); text = ""; focused = false; model.holdOpen = false }
+            .onChange(of: focused) { model.holdOpen = $0 && !text.isEmpty }
+            .onChange(of: text) { new in Sounds.play(.type); model.holdOpen = focused && !new.isEmpty }
+            .onDisappear { model.holdOpen = false }
     }
 }
 

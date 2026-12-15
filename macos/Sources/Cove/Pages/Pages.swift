@@ -222,6 +222,7 @@ struct TasksPage: View {
     @EnvironmentObject var model: IslandModel
     @State private var tab = 0
     @State private var text = ""
+    @State private var newDeadline: Date?
     @State private var bottleKind = "app"
     @State private var bottleTarget = ""
 
@@ -238,27 +239,74 @@ struct TasksPage: View {
 
     private var tasks: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Field(prompt: "Add a task", text: $text) { model.todo.run("add", ["title": text]) }
+            HStack(spacing: 6) {
+                Field(prompt: "Add a task", text: $text) { addTask() }
+                Menu {
+                    Button("No deadline") { newDeadline = nil }
+                    Button("In 1 hour") { newDeadline = Date().addingTimeInterval(3600) }
+                    Button("Today, 17:00") { newDeadline = Self.at(hour: 17, daysAhead: 0) }
+                    Button("Tomorrow, 9:00") { newDeadline = Self.at(hour: 9, daysAhead: 1) }
+                    Button("Tomorrow, 17:00") { newDeadline = Self.at(hour: 17, daysAhead: 1) }
+                    Button("In a week") { newDeadline = Self.at(hour: 9, daysAhead: 7) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: newDeadline == nil ? "calendar.badge.clock" : "calendar.badge.checkmark").font(.system(size: 12))
+                        if let d = newDeadline { Text(d.formatted(.dateTime.weekday(.abbreviated).hour().minute())).font(CoveType.ui(Tokens.Size.xs, .medium)) }
+                    }
+                    .padding(.horizontal, 8).frame(height: 32)
+                    .foregroundStyle(newDeadline == nil ? Tokens.textMuted : Accent.now)
+                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink3))
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("A deadline for this task")
+            }
             ScrollView {
                 VStack(spacing: 2) {
-                    ForEach(model.todo.items) { item in
-                        Row {
-                            Button { model.todo.run("set_done", ["id": item.id, "done": !item.done, "now": Core.nowMs]) } label: {
-                                Image(systemName: item.done ? "checkmark.square.fill" : "square").foregroundStyle(item.done ? Accent.now : Tokens.textMuted)
-                            }.buttonStyle(.plain)
-                            Text(item.title).font(CoveType.ui(Tokens.Size.md)).foregroundStyle(item.done ? Tokens.textMuted : Tokens.textPrimary).strikethrough(item.done)
-                            Spacer()
-                            IconButton(symbol: "xmark", size: 11, label: "Remove") { model.todo.run("remove", ["id": item.id]) }
-                        }
-                    }
+                    ForEach(sortedTasks) { item in TaskRowView(item: item) }
                 }
             }
         }
     }
 
+    /// Open tasks by their deadline (no deadline last, in the order added), finished ones at the bottom.
+    private var sortedTasks: [TaskItem] {
+        model.todo.items.enumerated().sorted { a, b in
+            if a.element.done != b.element.done { return !a.element.done }
+            let da = model.taskMeta.meta(a.element.id).deadline, db = model.taskMeta.meta(b.element.id).deadline
+            switch (da, db) {
+            case let (x?, y?): return x < y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return a.offset < b.offset
+            }
+        }.map(\.element)
+    }
+
+    private func addTask() {
+        let title = text
+        let before = Set(model.todo.items.map(\.id))
+        model.todo.run("add", ["title": title])
+        if let deadline = newDeadline, let made = model.todo.items.first(where: { !before.contains($0.id) }) {
+            model.taskMeta.set(made.id) { $0.deadline = deadline }
+        }
+        newDeadline = nil
+    }
+
+    static func at(hour: Int, daysAhead: Int) -> Date {
+        let cal = Calendar.current
+        let day = cal.date(byAdding: .day, value: daysAhead, to: .now) ?? .now
+        return cal.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+    }
+
     private var reminders: some View {
         VStack(alignment: .leading, spacing: 8) {
             Field(prompt: "Remind me in 20 min to stretch", text: $text) { addReminder(text) }
+            HStack(spacing: 6) {
+                Text("Remind me in").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+                ForEach([5, 10, 15, 30, 60], id: \.self) { m in
+                    QuietButton(title: m < 60 ? "\(m) min" : "1 h", primary: false) { quickReminder(m) }
+                }
+                Spacer(minLength: 0)
+            }
             ForEach(model.reminders.items) { r in
                 Row {
                     Image(systemName: "bell").mutedText()
@@ -270,6 +318,14 @@ struct TasksPage: View {
             }
             Spacer()
         }
+    }
+
+    /// A reminder in `minutes`, about what is typed (or just "Reminder"). The chips under the field.
+    private func quickReminder(_ minutes: Int) {
+        let words = text.trimmingCharacters(in: .whitespaces)
+        model.reminders.run("add", ["text": words.isEmpty ? "Reminder" : words, "due": Int64(Date().addingTimeInterval(Double(minutes) * 60).timeIntervalSince1970 * 1000)])
+        text = ""
+        model.say("Okay, in \(minutes < 60 ? "\(minutes) min" : "1 hour")", mood: .happy)
     }
 
     /// "in 20 min to stretch" or "at 15:30 call Ana"; anything else is due in an hour.
@@ -728,6 +784,93 @@ struct UsagePage: View {
                         Spacer(minLength: 0)
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/// One task: tick, title with its deadline under it, priority, and a popover for the details.
+struct TaskRowView: View {
+    @EnvironmentObject var model: IslandModel
+    let item: TaskItem
+    @State private var detail = false
+
+    var body: some View {
+        let meta = model.taskMeta.meta(item.id)
+        Row {
+            Button { model.todo.run("set_done", ["id": item.id, "done": !item.done, "now": Core.nowMs]) } label: {
+                Image(systemName: item.done ? "checkmark.square.fill" : "square").foregroundStyle(item.done ? Accent.now : Tokens.textMuted)
+            }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.title).font(CoveType.ui(Tokens.Size.md)).foregroundStyle(item.done ? Tokens.textMuted : Tokens.textPrimary).strikethrough(item.done).lineLimit(1)
+                if let d = meta.deadline, !item.done {
+                    let late = d < .now
+                    Text((late ? "Overdue · " : "Due ") + d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
+                        .font(CoveType.ui(Tokens.Size.xs)).foregroundStyle(late ? Tokens.error : Tokens.textMuted)
+                }
+            }
+            Spacer()
+            if meta.priority > 0 { Image(systemName: "flag.fill").font(.system(size: 10)).foregroundStyle(Tokens.warn) }
+            IconButton(symbol: meta.deadline == nil ? "calendar.badge.plus" : "calendar", size: 11, label: "Deadline and reminders") { detail.toggle() }
+                .popover(isPresented: $detail, arrowEdge: .trailing) { TaskDetail(item: item).environmentObject(model) }
+            IconButton(symbol: "xmark", size: 11, label: "Remove") { model.taskMeta.forget(item.id); model.todo.run("remove", ["id": item.id]) }
+        }
+    }
+}
+
+/// A task's details: a deadline, how important it is, and how long before it Glim speaks up.
+struct TaskDetail: View {
+    @EnvironmentObject var model: IslandModel
+    let item: TaskItem
+
+    var body: some View {
+        let meta = model.taskMeta.meta(item.id)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(item.title).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(2)
+            Toggle("Deadline", isOn: Binding(get: { meta.deadline != nil },
+                                             set: { on in model.taskMeta.set(item.id) { $0.deadline = on ? Self.suggest() : nil } }))
+                .toggleStyle(.switch).font(CoveType.ui(Tokens.Size.sm))
+            if let d = meta.deadline {
+                DatePicker("", selection: Binding(get: { d }, set: { v in model.taskMeta.set(item.id) { $0.deadline = v } }))
+                    .labelsHidden().datePickerStyle(.compact)
+                HStack(spacing: 6) {
+                    ForEach([("Today 17:00", TasksPage.at(hour: 17, daysAhead: 0)), ("Tomorrow 9:00", TasksPage.at(hour: 9, daysAhead: 1)), ("Next week", TasksPage.at(hour: 9, daysAhead: 7))], id: \.0) { label, date in
+                        QuietButton(title: label) { model.taskMeta.set(item.id) { $0.deadline = date } }
+                    }
+                }
+                Text("Remind me before").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+                LeadChips(leads: Binding(get: { meta.leads ?? model.remind.prefs.leads },
+                                         set: { v in model.taskMeta.set(item.id) { $0.leads = v } }))
+            }
+            Text("Priority").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+            Choice(selection: Binding(get: { meta.priority }, set: { v in model.taskMeta.set(item.id) { $0.priority = v } }),
+                   options: [(-1, "Low"), (0, "Normal"), (1, "High")])
+        }
+        .padding(14).frame(width: 300, alignment: .leading)
+        .background(Tokens.ink1)
+    }
+
+    private static func suggest() -> Date { TasksPage.at(hour: 17, daysAhead: Date() > TasksPage.at(hour: 16, daysAhead: 0) ? 1 : 0) }
+}
+
+/// The "remind me before" chips: tap to turn each on or off.
+struct LeadChips: View {
+    @Binding var leads: [Int]
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), alignment: .leading, spacing: 6) {
+            ForEach(Lead.choices, id: \.self) { m in
+                let on = leads.contains(m)
+                Button {
+                    Sounds.play(on ? .toggleOff : .toggleOn)
+                    leads = on ? leads.filter { $0 != m } : (leads + [m]).sorted()
+                } label: {
+                    Text(Lead.label(m)).font(CoveType.ui(Tokens.Size.sm, .medium)).frame(maxWidth: .infinity).frame(height: 26)
+                        .foregroundStyle(on ? Tokens.accentInk : Tokens.textSecondary)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(on ? Accent.now : Tokens.ink3))
+                }
+                .buttonStyle(.plain)
             }
         }
     }

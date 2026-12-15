@@ -377,16 +377,48 @@ struct AlertView: View {
 
     var body: some View {
         Group {
-            if alert.kind == "notification" { message } else { bar }
+            if alert.big { reminderCard } else if alert.kind == "notification" { message } else { bar }
         }
         .contentShape(Rectangle())
         .onTapGesture {
+            if alert.big { return }
             if alert.kind == "agent_asks" { model.page = .agents; model.open = true }
             if alert.kind == "bottle" { model.page = .tasks; model.open = true }
             if alert.kind == "notification", let b = alert.bundle, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: b) {
                 NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
             }
             model.dismissAlert()
+        }
+    }
+
+    /// A reminder: Glim, big, with what to remember; Done folds it away, Snooze brings it back in a few minutes.
+    private var reminderCard: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: geometry.notch.height)
+            HStack(alignment: .center, spacing: 14) {
+                GlimView(mood: alert.glim ?? .surprised, scale: 2.6, look: .zero).frame(width: 72, height: 72)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(alert.title).font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText().lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !alert.detail.isEmpty {
+                        Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18).padding(.top, 10)
+            Spacer(minLength: 8)
+            HStack(spacing: 8) {
+                QuietButton(title: "Done", symbol: "checkmark", primary: true) { model.dismissAlert() }
+                if alert.snoozeText != nil {
+                    let m = model.remind.prefs.snooze
+                    QuietButton(title: "In \(m) min", symbol: "clock.arrow.circlepath") { model.snooze(alert) }
+                    if m < 15 { QuietButton(title: "In 15 min") { model.snooze(alert, minutes: 15) } }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18).padding(.bottom, 14)
         }
     }
 

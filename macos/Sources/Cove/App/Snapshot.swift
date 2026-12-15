@@ -42,6 +42,7 @@ enum Snapshot {
             ("alert-glim", { $0.preview(alert: IslandAlert(kind: "glim", symbol: "sparkles", title: "Bring an umbrella", detail: "Moderate rain likely from 20:00 (4 of 6 forecasts)", glim: .rainy)) }),
             ("open-music", { $0.previewSong(); $0.open = true; $0.page = .music }),
             ("closed-lyrics", { $0.previewSong(); $0.followLyrics() }),
+            ("alert-reminder", { $0.preview(alert: IslandAlert(kind: "reminder", symbol: "bell", title: "Drink some water", detail: "Reminder · 15:30", glim: .drink, big: true, snoozeText: "Drink some water")) }),
             ("alert-agent", { $0.preview(alert: IslandAlert(kind: "agent_asks", symbol: "terminal", title: "Claude Code asks", detail: "Bash · shop", tone: Tokens.warn)) }),
         ]
         for (name, setup) in states {

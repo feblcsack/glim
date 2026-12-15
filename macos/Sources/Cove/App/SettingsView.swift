@@ -306,6 +306,12 @@ struct DaySettings: View {
                 Button("Add a Google account…") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
                 }
+                HStack {
+                    Button { model.calendar.refresh() } label: { Label(model.calendar.syncing ? "Syncing…" : "Refresh now", systemImage: "arrow.clockwise") }
+                        .disabled(model.calendar.syncing || !model.calendar.allowed)
+                    Text(model.calendar.lastSynced.map { "Last synced " + $0.formatted(.relative(presentation: .named)) } ?? "Glim refreshes every minute and when Calendar changes.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             } header: { Text("Google Calendar") }
             Section("Each calendar shows as") {
                 ForEach(model.calendar.calendars, id: \.id) { c in
@@ -318,6 +324,18 @@ struct DaySettings: View {
                 if model.calendar.calendars.isEmpty {
                     Text("Allow Calendars for Glim in System Settings → Privacy & Security").font(.footnote).foregroundStyle(.secondary)
                 }
+            }
+            Section("Reminders") {
+                Text("How long before an event or a task's deadline Glim speaks up. Each event can have its own in its details.").font(.footnote).foregroundStyle(.secondary)
+                LeadChips(leads: Binding(get: { model.remind.prefs.leads }, set: { model.remind.prefs.leads = $0 }))
+                Picker("Sound", selection: Binding(get: { model.remind.prefs.alarm }, set: { model.remind.prefs.alarm = $0 })) {
+                    Text("Glim's voice").tag("glim")
+                    Text("Alarm bell").tag("chime")
+                    Text("Silent").tag("off")
+                }
+                Button("Hear it") { Sounds.ring("reminder") }
+                Stepper("Snooze for \(model.remind.prefs.snooze) min", value: Binding(get: { model.remind.prefs.snooze }, set: { model.remind.prefs.snooze = $0 }), in: 1...60)
+                Stepper("Stays out for \(model.remind.prefs.stay) s", value: Binding(get: { model.remind.prefs.stay }, set: { model.remind.prefs.stay = $0 }), in: 10...180, step: 10)
             }
             Section("Weather") {
                 LabeledContent("Showing", value: settings.weatherCity.isEmpty ? "Not set" : settings.weatherCity)

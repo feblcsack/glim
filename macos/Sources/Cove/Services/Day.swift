@@ -186,6 +186,8 @@ struct CalendarStyle: Codable, Equatable {
     var calendars: [String: String] = [:]
     /// An event's identifier → category id (set when Cove adds the event, or picked on it).
     var events: [String: String] = [:]
+    /// An event's identifier → minutes before it to be reminded, when it has its own (else the settings' apply).
+    var leads: [String: [Int]]? = nil
 }
 
 final class CalendarService: ObservableObject {
@@ -195,6 +197,9 @@ final class CalendarService: ObservableObject {
     @Published private(set) var span: [DayEvent] = []
     @Published private(set) var due: [DueItem] = []
     @Published private(set) var allowed = false
+    /// When the calendars were last asked to sync, for the Refresh button.
+    @Published private(set) var lastSynced: Date?
+    @Published private(set) var syncing = false
     @Published private(set) var remindersAllowed = false
     @Published var style: CalendarStyle = Store.loadCodable("calendar-style.json", as: CalendarStyle.self) ?? CalendarStyle() {
         didSet { Store.saveCodable("calendar-style.json", style) }
@@ -225,6 +230,54 @@ final class CalendarService: ObservableObject {
         }
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in self?.reload() }
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.reload() }
+    }
+
+    /// Asks the accounts (Google, iCloud, Exchange…) to sync now, then reads the calendars again. Calendar.app does
+    /// the syncing; Glim only nudges it and picks up the change.
+    func refresh() {
+        guard allowed, !syncing else { return }
+        syncing = true
+        store.refreshSourcesIfNecessary()
+        // The sources answer by changing the store (EKEventStoreChanged); read now too, and once more a moment later.
+        reload()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            self?.reload()
+            self?.lastSynced = .now
+            self?.syncing = false
+        }
+    }
+
+    /// Deletes an event from its calendar. `future`: this one and the ones after it, for a repeating event.
+    /// Returns a reason when it could not (a read-only calendar, or no event any more).
+    @discardableResult
+    func remove(_ e: DayEvent, future: Bool = false) -> String? {
+        guard allowed, let event = store.event(withIdentifier: e.id) else { return "That event is not in a calendar Glim can change" }
+        guard event.calendar.allowsContentModifications else { return "\(e.calendarName) is read-only, so Glim can't delete from it" }
+        do {
+            try store.remove(event, span: future ? .futureEvents : .thisEvent, commit: true)
+        } catch {
+            return error.localizedDescription
+        }
+        style.events[e.id] = nil
+        style.leads?[e.id] = nil
+        events.removeAll { $0.id == e.id }
+        span.removeAll { $0.id == e.id }
+        reload()
+        return nil
+    }
+
+    /// Whether the event repeats, so the delete can ask about the ones after it.
+    func repeats(_ e: DayEvent) -> Bool {
+        store.event(withIdentifier: e.id)?.hasRecurrenceRules == true
+    }
+
+    /// Deletes a to-do from Reminders (a "deadline").
+    @discardableResult
+    func remove(_ item: DueItem) -> String? {
+        guard let r = store.calendarItem(withIdentifier: item.id) as? EKReminder else { due.removeAll { $0.id == item.id }; return nil }
+        do { try store.remove(r, commit: true) } catch { return error.localizedDescription }
+        due.removeAll { $0.id == item.id }
+        return nil
     }
 
     func reload() {

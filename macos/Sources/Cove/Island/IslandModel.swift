@@ -23,6 +23,14 @@ struct IslandAlert: Equatable, Identifiable {
     var bundle: String?
     /// For a notification: the app's name, shown small above the sender.
     var source = ""
+    /// A reminder Glim holds out herself: the island opens a little, she is big, and it has Done and Snooze.
+    var big = false
+    /// What to remind about again when Snooze is pressed (nil: no Snooze button).
+    var snoozeText: String?
+    /// How long it stays out, when it is not the usual few seconds.
+    var stay: TimeInterval?
+    /// How it sounds: "reminder" (the alarm or her voice), "warning" (the same, for what needs care), or the usual pop.
+    var ring = ""
 }
 
 final class IslandModel: ObservableObject {
@@ -48,6 +56,8 @@ final class IslandModel: ObservableObject {
     let notes = NotesStore()
     let habits = HabitsStore()
     let theme = Theme.shared
+    let remind = ReminderCenter.shared
+    let taskMeta = TaskMetaStore()
     private let care = CareService()
     private let ambient = Ambient()
 
@@ -179,6 +189,8 @@ final class IslandModel: ObservableObject {
             notes.objectWillChange.map { _ in }.eraseToAnyPublisher(),
             habits.objectWillChange.map { _ in }.eraseToAnyPublisher(),
             theme.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            remind.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            taskMeta.objectWillChange.map { _ in }.eraseToAnyPublisher(),
         ]
         Publishers.MergeMany(services).receive(on: RunLoop.main)
             .sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
@@ -188,9 +200,9 @@ final class IslandModel: ObservableObject {
         nowPlaying.$track.map { $0?.artwork }.removeDuplicates { $0 === $1 }
             .sink { [weak self] art in self?.theme.follow(artwork: art) }.store(in: &bag)
         quick.$finished.compactMap { $0 }.sink { [weak self] done in
-            self?.say(done.goal.isEmpty ? "Time's up" : "Time's up: \(done.goal)", "That was a solid one", mood: .proud)
+            self?.say(done.goal.isEmpty ? "Time's up" : "Time's up: \(done.goal)", "That was a solid one", mood: .proud, big: true, ring: "reminder")
         }.store(in: &bag)
-        care.onCare = { [weak self] title, detail, mood in self?.say(title, detail, mood: mood) }
+        care.onCare = { [weak self] title, detail, mood in self?.say(title, detail, mood: mood, big: true, snooze: title) }
         weather.$rain.sink { [weak self] _ in DispatchQueue.main.async { self?.rainHeadsUp() } }.store(in: &bag)
         notifications.onNew = { [weak self] item in
             guard let self, !self.settings.doNotDisturb else { return }
@@ -292,8 +304,25 @@ final class IslandModel: ObservableObject {
         if settings.doNotDisturb, !["call", "agent_asks", "battery_critical"].contains(next.kind) { return }
         alert = next
         alertTimer?.invalidate()
-        let stay: TimeInterval = next.kind == "agent_asks" ? 8 : next.kind == "notification" ? 4.5 : 2.6
-        alertTimer = Timer.scheduledTimer(withTimeInterval: stay, repeats: false) { [weak self] _ in self?.alert = nil }
+        // A reminder stays out long enough to read and answer; the others are a glance.
+        let stay: TimeInterval = next.stay ?? (next.big ? 12 : next.kind == "agent_asks" ? 8 : next.kind == "notification" ? 4.5 : 2.6)
+        let id = next.id
+        alertTimer = Timer.scheduledTimer(withTimeInterval: stay, repeats: false) { [weak self] _ in
+            if self?.alert?.id == id { self?.alert = nil }
+        }
+        if next.ring == "reminder" || next.ring == "warning" { Sounds.ring(next.ring) }
+    }
+
+    /// Snooze on a reminder: it comes back in a few minutes, and Glim says so.
+    func snooze(_ alert: IslandAlert, minutes: Int? = nil) {
+        let m = minutes ?? remind.prefs.snooze
+        if let text = alert.snoozeText {
+            reminders.run("add", ["text": text, "due": Int64(Date().addingTimeInterval(Double(m) * 60).timeIntervalSince1970 * 1000)])
+        }
+        dismissAlert()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            self?.show(IslandAlert(kind: "glim", symbol: "bell.badge", title: "Okay, in \(m) min", glim: .happy))
+        }
     }
 
     func dismissAlert() { alert = nil }
@@ -356,9 +385,11 @@ final class IslandModel: ObservableObject {
     private func everyFewSeconds() {
         landBottles(["kind": "tick", "now_ms": Core.nowMs])
         for reminder in reminders.items where reminder.due_ms <= Core.nowMs {
-            show(IslandAlert(kind: "other", symbol: "bell", title: reminder.text, detail: "Reminder"))
+            show(IslandAlert(kind: "reminder", symbol: "bell", title: reminder.text, detail: "Reminder · " + Date(timeIntervalSince1970: Double(reminder.due_ms) / 1000).formatted(date: .omitted, time: .shortened),
+                             glim: .surprised, big: true, snoozeText: reminder.text, stay: Double(remind.prefs.stay), ring: "reminder"))
             reminders.run("dismiss", ["id": reminder.id])
         }
+        checkLeads()
         if let meeting = calendar.upcoming(within: 5), alert == nil {
             let minutes = max(1, Int(meeting.start.timeIntervalSinceNow / 60))
             show(IslandAlert(kind: "meeting", symbol: "video", title: "\(meeting.title) in \(minutes) min", detail: meeting.link == nil ? "" : "Join"))
@@ -447,10 +478,49 @@ final class IslandModel: ObservableObject {
     }
 
     /// Glim says something in the island: a care reminder, the weather, a greeting.
-    func say(_ title: String, _ detail: String = "", mood: GlimMood = .happy) {
+    func say(_ title: String, _ detail: String = "", mood: GlimMood = .happy, big: Bool = false, snooze: String? = nil, ring: String = "") {
         guard settings.speaksUp || mood == .proud else { return }
-        show(IslandAlert(kind: "glim", symbol: "sparkles", title: title, detail: detail, glim: mood))
-        GlimVoice.chirp([.sad, .worried, .storm].contains(mood) ? "sad" : "happy")
+        show(IslandAlert(kind: big ? "reminder" : "glim", symbol: "sparkles", title: title, detail: detail, glim: mood, big: big,
+                         snoozeText: snooze, stay: big ? Double(remind.prefs.stay) : nil, ring: big && ring.isEmpty ? "reminder" : ring))
+        if !big { GlimVoice.chirp([.sad, .worried, .storm].contains(mood) ? "sad" : "happy") }
+    }
+
+    // MARK: Before an event, before a deadline
+
+    /// Tells about what is coming, at each "remind me before" you chose: for events (their own, or the default)
+    /// and for tasks with a deadline. Each is told once.
+    private func checkLeads() {
+        let now = Date()
+        for e in calendar.events where !e.allDay && e.start > now {
+            let leads = calendar.style.leads?[e.id] ?? remind.prefs.leads
+            for lead in leads {
+                let at = e.start.addingTimeInterval(-Double(lead) * 60)
+                guard now >= at else { continue }
+                let key = "event|\(e.id)|\(Int(e.start.timeIntervalSince1970))|\(lead)"
+                guard remind.claim(key) else { continue }
+                let mins = max(1, Int(e.start.timeIntervalSince(now) / 60))
+                let left = mins >= 1440 ? "tomorrow" : mins >= 60 ? "in \(mins / 60) h" + (mins % 60 > 5 ? " \(mins % 60) min" : "") : "in \(mins) min"
+                show(IslandAlert(kind: "reminder", symbol: "calendar", title: e.title, detail: "Starts \(left) · " + e.start.formatted(date: .omitted, time: .shortened)
+                                 + (e.location.isEmpty ? "" : " · " + e.location), glim: .surprised, big: true,
+                                 snoozeText: "\(e.title) at " + e.start.formatted(date: .omitted, time: .shortened), stay: Double(remind.prefs.stay), ring: "reminder"))
+            }
+        }
+        for t in todo.items where !t.done {
+            let m = taskMeta.meta(t.id)
+            guard let deadline = m.deadline else { continue }
+            for lead in (m.leads ?? remind.prefs.leads) + [0] {
+                let at = deadline.addingTimeInterval(-Double(lead) * 60)
+                guard now >= at else { continue }
+                let key = "task|\(t.id)|\(Int(deadline.timeIntervalSince1970))|\(lead)"
+                guard remind.claim(key) else { continue }
+                // Too late to be useful (the Mac was asleep): not told.
+                if now.timeIntervalSince(deadline) > 30 * 60 { continue }
+                let detail = lead == 0 ? (now > deadline ? "Overdue since " : "Due ") + deadline.formatted(date: .omitted, time: .shortened)
+                    : "Due \(Lead.phrase(lead)) · " + deadline.formatted(date: .omitted, time: .shortened)
+                show(IslandAlert(kind: "reminder", symbol: "checklist", title: t.title, detail: detail, glim: lead == 0 ? .worried : .curious, big: true,
+                                 snoozeText: t.title, stay: Double(remind.prefs.stay), ring: lead == 0 ? "warning" : "reminder"))
+            }
+        }
     }
 
     private var greeted: Date?
@@ -473,8 +543,8 @@ final class IslandModel: ObservableObject {
         if let w = heatWarned, w.day == day, w.kind == mood { return }
         heatWarned = (day, mood)
         let t = "\(Int(now.feelsLike.rounded()))°"
-        if mood == .hot { say("It feels like \(t) out", "Drink some water, and keep to the shade", mood: .hot) }
-        else { say("It feels like \(t) out", "Take a warm layer", mood: .cold) }
+        if mood == .hot { say("It feels like \(t) out", "Drink some water, and keep to the shade", mood: .hot, big: true, ring: "warning") }
+        else { say("It feels like \(t) out", "Take a warm layer", mood: .cold, big: true, ring: "warning") }
     }
 
     private var rainWarnedFor: Date?
@@ -483,7 +553,7 @@ final class IslandModel: ObservableObject {
         if let warned = rainWarnedFor, wet.time.timeIntervalSince(warned) < 4 * 3600 { return }
         rainWarnedFor = wet.time
         let summary = weather.rainSummary
-        say(summary.advice.isEmpty ? "Rain on the way" : summary.advice, summary.headline, mood: .rainy)
+        say(summary.advice.isEmpty ? "Rain on the way" : summary.advice, summary.headline, mood: .rainy, big: true, ring: "warning")
     }
 
     // MARK: Pip
