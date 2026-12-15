@@ -9,7 +9,7 @@ export const LINUX_INSTALL = `curl -fsSL https://raw.githubusercontent.com/${OWN
 export const DOWNLOADS = {
   macos: `${REPO}/releases/latest/download/Glim.dmg`,
   /** Windows setup, copied under a fixed name by the release workflow. */
-  windows: RELEASES, // becomes the direct Glim-Setup.exe link once a release carries it
+  windows: `${REPO}/releases/latest/download/Glim-Setup.exe`,
 };
 export type Os = 'macos' | 'windows' | 'linux';
 export function detectOs(): Os {
