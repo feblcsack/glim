@@ -21,6 +21,8 @@ struct IslandAlert: Equatable, Identifiable {
     var glim: GlimMood?
     /// The app a notification came from (its icon shows, a tap opens it).
     var bundle: String?
+    /// For a notification: the app's name, shown small above the sender.
+    var source = ""
 }
 
 final class IslandModel: ObservableObject {
@@ -62,6 +64,10 @@ final class IslandModel: ObservableObject {
     @Published var tray: [URL] = Shelf.load() { didSet { Shelf.save(tray) } }
     /// The mirror is showing (only while the island is open).
     @Published var mirror = false
+    /// Keeps the island open when the pointer leaves, from the pin in the bar.
+    @Published var pinned = false
+    /// For a few seconds after the island opens, Glim says hello by name.
+    @Published var welcoming = false
     /// Something is being dragged over the island.
     @Published var dropping = false
     /// A bottle that washed up and is not read yet.
@@ -189,9 +195,15 @@ final class IslandModel: ObservableObject {
         notifications.onNew = { [weak self] item in
             guard let self, !self.settings.doNotDisturb else { return }
             self.show(IslandAlert(kind: "notification", symbol: "bell", title: item.title.isEmpty ? item.app : item.title,
-                                  detail: item.title.isEmpty ? "" : "\(item.app): \(item.body)", bundle: item.bundle))
+                                  detail: item.body, bundle: item.bundle, source: item.app))
             Sounds.play(.pop)
         }
+        $open.removeDuplicates().sink { [weak self] opened in
+            guard let self, opened, self.settings.welcome, !self.settings.calm else { return }
+            self.welcoming = true
+            Sounds.play(.hello)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { [weak self] in self?.welcoming = false }
+        }.store(in: &bag)
         settings.$glimNotifications.removeDuplicates().sink { [weak self] _ in DispatchQueue.main.async { self?.notifications.apply() } }.store(in: &bag)
         weather.$now.sink { [weak self] _ in DispatchQueue.main.async { self?.heatHeadsUp() } }.store(in: &bag)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in

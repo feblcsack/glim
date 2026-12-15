@@ -69,12 +69,26 @@ struct BehaviourSettings: View {
             Section("Sound") {
                 Toggle("Sounds: taps, typing, swipes, opening and Glim's chirps", isOn: $settings.sounds)
                 if settings.sounds {
+                    Picker("Sound effects", selection: $settings.soundPack) {
+                        Text("Mech").tag("mech"); Text("Basic").tag("basic"); Text("Bubble").tag("bubble"); Text("Press").tag("press")
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: settings.soundPack) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Sounds.play(.tap) } }
+                    Toggle("Keyboard sounds while you type in the island", isOn: $settings.keyboardSounds)
+                    Toggle("Message sound for alerts and notifications", isOn: $settings.messageSound)
                     HStack {
                         Image(systemName: "speaker.fill").foregroundStyle(.secondary)
                         Slider(value: $settings.soundVolume, in: 0.05...1) { editing in if !editing { Sounds.play(.hello) } }
                         Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
                     }
                 }
+            }
+            Section("Page animation") {
+                Picker("How a page arrives", selection: $settings.pageAnim) {
+                    Text("Fade").tag("fade"); Text("Slide").tag("slide"); Text("Liquid").tag("liquid")
+                    Text("Zoom").tag("zoom"); Text("Rise").tag("rise"); Text("Blur").tag("blur")
+                }
+                .pickerStyle(.segmented)
             }
             Section("Shelf and mirror") {
                 Toggle("Keep a copy of files dropped on the island", isOn: $settings.shelfCopy)
@@ -88,6 +102,8 @@ struct BehaviourSettings: View {
                 Toggle("Rest when you are away: after two minutes she dozes and nothing moves", isOn: $settings.restWhenIdle)
                 Toggle("Calm: no moving glow, no swimming", isOn: $settings.calm)
                 Toggle("Say hello while she swims", isOn: $settings.glimGreets)
+                Toggle("Welcome me when the island opens", isOn: $settings.welcome)
+                TextField("What Glim calls you", text: $settings.callName, prompt: Text(NSFullUserName().split(separator: " ").first.map(String.init) ?? "Your name"))
             } header: {
                 Text("Glim")
             }

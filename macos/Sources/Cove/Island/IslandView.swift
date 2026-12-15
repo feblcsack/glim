@@ -376,31 +376,8 @@ struct AlertView: View {
     let alert: IslandAlert
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: geometry.notch.height)
-            HStack(spacing: 8) {
-                if let mood = alert.glim {
-                    GlimView(mood: mood, scale: 1, look: .zero).frame(width: 24, height: 24)
-                } else if let bundle = alert.bundle, let icon = NotificationReader.icon(bundle) {
-                    Image(nsImage: icon).resizable().frame(width: 18, height: 18)
-                } else if alert.kind == "agent_asks" {
-                    // The assistant itself brings an agent's question.
-                    BotFace(expression: .surprised, size: 20).frame(width: 20)
-                } else {
-                    Image(systemName: alert.symbol).font(.system(size: 12)).foregroundStyle(alert.tone).frame(width: 16)
-                }
-                Text(alert.title).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText().lineLimit(1)
-                if !alert.detail.isEmpty {
-                    Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1).truncationMode(.tail)
-                }
-                Spacer(minLength: 4)
-                if let level = alert.level {
-                    TideLine(level: level, live: alert.live, rows: 2, tint: alert.tone == Tokens.textPrimary ? Accent.now : alert.tone)
-                        .frame(width: 56)
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 32)
+        Group {
+            if alert.kind == "notification" { message } else { bar }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -411,5 +388,74 @@ struct AlertView: View {
             }
             model.dismissAlert()
         }
+    }
+
+    /// A message: Glim holds it out, with the app, who it is from and all it says.
+    private var message: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: geometry.notch.height)
+            HStack(alignment: .top, spacing: 12) {
+                ZStack(alignment: .bottomTrailing) {
+                    GlimView(mood: .curious, scale: 1.6, look: .zero).frame(width: 44, height: 44)
+                    if let bundle = alert.bundle, let icon = NotificationReader.icon(bundle) {
+                        Image(nsImage: icon).resizable().frame(width: 20, height: 20)
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.black, lineWidth: 1.5))
+                            .offset(x: 6, y: 4)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    if !alert.source.isEmpty {
+                        Text(alert.source).font(CoveType.ui(Tokens.Size.xs, .medium)).foregroundStyle(Accent.now).lineLimit(1)
+                    }
+                    Text(alert.title).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(1)
+                    if !alert.detail.isEmpty {
+                        Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16).padding(.top, 8)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var bar: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if let mood = alert.glim {
+                    GlimView(mood: mood, scale: 1, look: .zero).frame(width: 24, height: 24)
+                } else if let bundle = alert.bundle, let icon = NotificationReader.icon(bundle) {
+                    Image(nsImage: icon).resizable().frame(width: 18, height: 18)
+                } else if alert.kind == "agent_asks" {
+                    BotFace(expression: .surprised, size: 20).frame(width: 20)
+                } else {
+                    Image(systemName: alert.symbol).font(.system(size: 13)).foregroundStyle(alert.tone).frame(width: 18)
+                }
+                Text(alert.title).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText().lineLimit(1).fixedSize()
+                if !alert.detail.isEmpty && alert.level == nil {
+                    Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1).truncationMode(.tail)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 14)
+            // A hardware notch sits in the middle: the words go left of it, the level right.
+            if geometry.notch.hardware { Spacer().frame(width: geometry.notch.width) }
+            else { Spacer(minLength: 10) }
+            if let level = alert.level {
+                HStack(spacing: 8) {
+                    TideLine(level: level, live: alert.live, rows: 2, tint: alert.tone == Tokens.textPrimary ? Accent.now : alert.tone)
+                        .frame(maxWidth: geometry.notch.hardware ? .infinity : 96)
+                    if !alert.detail.isEmpty {
+                        Text(alert.detail).font(CoveType.figure(Tokens.Size.sm)).secondaryText().lineLimit(1).fixedSize()
+                    }
+                }
+                .padding(.trailing, 14)
+                .frame(maxWidth: geometry.notch.hardware ? .infinity : nil)
+            } else if geometry.notch.hardware {
+                Spacer(minLength: 0).frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: geometry.notch.height)
     }
 }

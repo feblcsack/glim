@@ -318,6 +318,7 @@ struct CalendarPage: View {
             } else if month {
                 MonthView()
             } else {
+                DaySummary(day: focus)
                 WeekStrip()
                 HStack(alignment: .top, spacing: 12) {
                     let events = model.calendar.events(on: focus)
@@ -426,6 +427,7 @@ struct WeekStrip: View {
 struct EventRow: View {
     @EnvironmentObject var model: IslandModel
     let event: DayEvent
+    @State private var showing = false
 
     var body: some View {
         let c = model.calendar.category(for: event)
@@ -443,7 +445,10 @@ struct EventRow: View {
             }
         }
         .padding(.horizontal, 8).frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: c.color).opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: c.color).opacity(showing ? 0.18 : 0.08)))
+        .contentShape(Rectangle())
+        .onTapGesture { showing.toggle() }
+        .popover(isPresented: $showing, arrowEdge: .trailing) { EventDetail(event: event, category: c).environmentObject(model) }
         .contextMenu {
             ForEach(model.calendar.style.categories) { cat in
                 Button("Show as \(cat.name)") { model.calendar.style.events[event.id] = cat.id }
@@ -855,5 +860,94 @@ struct PrompterPage: View {
             playing = true
             model.holdOpen = true
         }
+    }
+}
+
+
+/// What an event holds: when, how long, where, which calendar, and the buttons that matter (join, open in Calendar).
+struct EventDetail: View {
+    @EnvironmentObject var model: IslandModel
+    let event: DayEvent
+    let category: EventCategory
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                CategoryMark(category: category, size: 10)
+                Text(event.title).font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText().lineLimit(3)
+            }
+            row("clock", when)
+            if !event.location.isEmpty { row("mappin.and.ellipse", event.location) }
+            row("calendar", event.calendarName + " · " + category.name)
+            if let left = untilText { row("hourglass", left) }
+            HStack(spacing: 8) {
+                if let link = event.link, event.end > .now {
+                    QuietButton(title: "Join", symbol: "video", primary: true) { NSWorkspace.shared.open(link) }
+                }
+                QuietButton(title: "Open in Calendar", symbol: "arrow.up.right") {
+                    if let url = URL(string: "ical://") { NSWorkspace.shared.open(url) }
+                }
+            }
+        }
+        .padding(14).frame(width: 280, alignment: .leading)
+        .background(Tokens.ink1)
+    }
+
+    private func row(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(Tokens.textMuted).frame(width: 14)
+            Text(text).font(CoveType.ui(Tokens.Size.sm)).secondaryText().fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var when: String {
+        if event.allDay { return event.start.formatted(.dateTime.weekday(.wide).day().month(.wide)) + " · all day" }
+        let mins = Int(event.end.timeIntervalSince(event.start) / 60)
+        let length = mins >= 60 ? "\(mins / 60) h" + (mins % 60 == 0 ? "" : " \(mins % 60) min") : "\(mins) min"
+        return event.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + " · "
+            + event.start.formatted(date: .omitted, time: .shortened) + " – " + event.end.formatted(date: .omitted, time: .shortened) + " (\(length))"
+    }
+
+    private var untilText: String? {
+        if event.allDay || event.end < .now { return nil }
+        let s = event.start.timeIntervalSinceNow
+        if s <= 0 { return "Happening now, ends in \(Int(event.end.timeIntervalSinceNow / 60)) min" }
+        let m = Int(s / 60)
+        return m >= 60 ? "Starts in \(m / 60) h \(m % 60) min" : "Starts in \(m) min"
+    }
+}
+
+/// The day at a glance, over the Calendar: how many events, what is next, how long you are free, what is due.
+struct DaySummary: View {
+    @EnvironmentObject var model: IslandModel
+    let day: Date
+
+    var body: some View {
+        let cal = Calendar.current
+        let events = model.calendar.events(on: day).filter { !$0.allDay }
+        let upcoming = events.filter { $0.end > .now || !cal.isDateInToday(day) }
+        let due = model.calendar.due.filter { cal.isDate($0.due, inSameDayAs: day) }
+        let week = model.calendar.due.filter { $0.due > .now && $0.due < .now.addingTimeInterval(7 * 86400) }
+        let busy = events.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) } / 3600
+        HStack(spacing: 6) {
+            chip("calendar", "\(events.count) event\(events.count == 1 ? "" : "s")", Accent.now)
+            chip("clock", busy < 0.1 ? "Free all day" : String(format: "%.1f h booked", busy), Tokens.info)
+            chip("flag", due.isEmpty ? "\(week.count) due this week" : "\(due.count) due today", due.isEmpty ? Tokens.textMuted : Tokens.warn)
+            if cal.isDateInToday(day), let next = upcoming.first(where: { $0.start > .now }) {
+                let m = Int(next.start.timeIntervalSinceNow / 60)
+                chip("arrow.right", "\(next.title) in " + (m >= 60 ? "\(m / 60) h" : "\(m) min"), Tokens.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func chip(_ symbol: String, _ text: String, _ tint: Color) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol).font(.system(size: 10)).foregroundStyle(tint)
+            Text(text).font(CoveType.ui(Tokens.Size.xs, .medium)).secondaryText().lineLimit(1)
+        }
+        .padding(.horizontal, 8).frame(height: 22)
+        .background(Capsule().fill(Tokens.ink2))
+        .overlay(Capsule().strokeBorder(Tokens.line))
     }
 }

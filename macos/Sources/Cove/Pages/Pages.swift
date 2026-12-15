@@ -11,72 +11,97 @@ struct HomePage: View {
     @EnvironmentObject var model: IslandModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-        HStack(spacing: 12) {
-            GlowCard {
-                Text("Playing").font(CoveType.ui(Tokens.Size.xs, .medium)).mutedText()
-                if let track = model.nowPlaying.track {
-                    HStack(spacing: 12) {
-                        Artwork(image: track.artwork, size: 48)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(track.shownTitle).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(1)
-                            Text(track.artist).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1)
+        VStack(alignment: .leading, spacing: 10) {
+            welcome
+            HStack(spacing: 10) {
+                GlowCard {
+                    Text("Playing").font(CoveType.ui(Tokens.Size.xs, .medium)).mutedText()
+                    if let track = model.nowPlaying.track {
+                        HStack(spacing: 8) {
+                            Artwork(image: track.artwork, size: 32)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(track.shownTitle).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText().lineLimit(1)
+                                Text(track.artist).font(CoveType.ui(Tokens.Size.xs)).secondaryText().lineLimit(1)
+                            }
+                        }
+                    } else {
+                        Text("Nothing playing").font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                    }
+                }
+                .onTapGesture { model.go(to: .music) }
+                Card(title: "Focus") {
+                    if let v = model.timer.view, v.phase != "idle" {
+                        Text(Duration.milliseconds(v.remaining_ms).formatted(.time(pattern: .minuteSecond)))
+                            .font(CoveType.figure(Tokens.Size.lg)).primaryText()
+                    } else {
+                        HStack {
+                            Text("\(model.settings.focusMinutes) min").font(CoveType.figure(Tokens.Size.lg)).mutedText()
+                            Spacer(minLength: 0)
+                            Button { model.timer.toggle() } label: {
+                                Image(systemName: "play.fill").font(.system(size: 10)).foregroundStyle(Tokens.accentInk)
+                                    .frame(width: 24, height: 24).background(Circle().fill(Accent.now))
+                            }.buttonStyle(.plain).accessibilityLabel("Start focus")
                         }
                     }
-                    Spacer(minLength: 0)
-                    TideLine(level: track.duration > 0 ? track.position / track.duration : 0, live: track.playing, rows: 2)
-                } else {
-                    Text("Nothing playing").font(CoveType.ui(Tokens.Size.md)).secondaryText()
                 }
-            }
-            .onTapGesture { model.go(to: .music) }
-            Card(title: "Focus") {
-                if let v = model.timer.view, v.phase != "idle" {
-                    Text(Duration.milliseconds(v.remaining_ms).formatted(.time(pattern: .minuteSecond)))
-                        .font(CoveType.figure(Tokens.Size.figure)).primaryText()
-                    Spacer(minLength: 0)
-                    TideLine(level: model.timer.level, live: v.running, rows: 2)
-                } else {
-                    Text("\(model.settings.focusMinutes) min").font(CoveType.figure(Tokens.Size.figure)).mutedText()
-                    Spacer(minLength: 0)
-                    QuietButton(title: "Start", symbol: "play.fill") { model.timer.toggle() }
-                }
-            }
-            Card(title: nextTitle) {
-                if let e = model.calendar.events.first(where: { $0.end > .now }) {
-                    Text(e.title).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(2)
-                    Text(e.allDay ? "All day" : e.start.formatted(date: .omitted, time: .shortened)).font(CoveType.ui(Tokens.Size.sm)).secondaryText()
-                } else {
-                    Text(model.calendar.allowed ? "Nothing on" : "Allow Calendar in Settings").font(CoveType.ui(Tokens.Size.md)).secondaryText()
-                }
-                Spacer(minLength: 0)
-                if let b = model.system.battery {
-                    HStack(spacing: 8) {
-                        Text("\(b)%").font(CoveType.figure(Tokens.Size.sm)).secondaryText()
-                        TideLine(level: Double(b) / 100, live: model.system.charging, rows: 2, tint: b <= 20 ? Tokens.error : Accent.now)
+                Card(title: nextTitle) {
+                    if let e = model.calendar.events.first(where: { $0.end > .now }) {
+                        Text(e.title).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText().lineLimit(1)
+                        Text(e.allDay ? "All day" : e.start.formatted(date: .omitted, time: .shortened)).font(CoveType.ui(Tokens.Size.xs)).secondaryText()
+                    } else {
+                        Text(model.calendar.allowed ? "Nothing on" : "Allow Calendar").font(CoveType.ui(Tokens.Size.sm)).secondaryText()
                     }
                 }
+                .onTapGesture { model.go(to: .calendar) }
             }
-            .onTapGesture { model.go(to: .calendar) }
+            .frame(height: 76)
         }
-        homeFooter
+    }
+
+    /// Glim, large for a Home page but small enough to leave room: she says hello, and the sky is beside her.
+    private var welcome: some View {
+        let name = model.settings.yourName
+        let w = model.weather.now
+        return HStack(alignment: .center, spacing: 14) {
+            if model.settings.companion {
+                PettableGlim(mood: model.landed != nil || model.welcoming ? .happy : model.glimMood(), scale: 3, look: model.glimLook())
+                    .frame(width: 84, height: 72)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(model.landed?.text ?? (model.welcoming ? (name.isEmpty ? "Hi" : "Hi, \(name)") : greeting(name))).font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText().lineLimit(1)
+                if let w {
+                    let d = WeatherService.describe(w.code, day: w.isDay)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(Int(w.temperature.rounded()))°").font(CoveType.figure(Tokens.Size.figure)).primaryText()
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(d.text).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText()
+                            Text("H \(Int(w.high.rounded()))° · L \(Int(w.low.rounded()))°").font(CoveType.ui(Tokens.Size.xs)).secondaryText()
+                        }
+                    }
+                    let s = model.weather.rainSummary
+                    Text(s.advice.isEmpty ? s.headline : s.advice).font(CoveType.ui(Tokens.Size.xs)).mutedText().lineLimit(1)
+                } else {
+                    Text(model.weather.problem ?? "Reading the sky").font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                }
+            }
+            Spacer(minLength: 0)
+            if w != nil, !Rendering.snapshot {
+                RainChart(hours: Array(model.weather.ahead.prefix(8))).frame(width: 130, height: 64)
+            }
         }
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Tokens.ink2))
+        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(Tokens.line))
+    }
+
+    private func greeting(_ name: String) -> String {
+        let h = Calendar.current.component(.hour, from: .now)
+        let word = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
+        return name.isEmpty ? word : "\(word), \(name)"
     }
 
     private var nextTitle: String { "Today, " + Date().formatted(.dateTime.weekday(.abbreviated).day()) }
-
-    private var homeFooter: some View {
-        HStack(spacing: 12) {
-            Spacer().frame(width: 0, height: 32)
-            if model.settings.companion { PettableGlim(mood: model.glimMood(), scale: 1.25, look: model.glimLook()) }
-            if let landed = model.landed {
-                Text(landed.text).font(CoveType.ui(Tokens.Size.md)).primaryText().lineLimit(1)
-                QuietButton(title: "Read") { model.landed = nil }
-            } else if let top = model.system.topApps.first, top.minutes > 0 {
-                Text("Most time today: \(top.name), \(top.minutes) min").font(CoveType.ui(Tokens.Size.sm)).mutedText()
-            }
-        }
-    }
 }
 
 struct Artwork: View {

@@ -192,7 +192,7 @@ final class IslandController {
             hoverSince = nil
             if model.open {
                 if leftAt == nil { leftAt = .now }
-                if let left = leftAt, Date().timeIntervalSince(left) > model.settings.closeDelay, !model.holdOpen, !model.dropping {
+                if let left = leftAt, Date().timeIntervalSince(left) > model.settings.closeDelay, !model.holdOpen, !model.pinned, !model.dropping {
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) { model.open = false }
                 }
             }
@@ -211,11 +211,16 @@ final class IslandGeometry: ObservableObject {
         if model.open {
             // Compact, as Lumi's: just big enough for a page, which scrolls when it has more to show.
             let extra = notch.hardware ? notch.height - 24 : 0
-            return CGSize(width: model.settings.large ? 640 : 540, height: (model.settings.large ? 320 : 264) + extra)
+            return CGSize(width: model.settings.large ? 600 : 500, height: (model.settings.large ? 350 : 316) + extra)
         }
         if model.alert != nil {
             // A small bar under the notch: one row, never a panel.
-            return CGSize(width: max(notch.width + 100, 300), height: notch.height + 32)
+            // In the bar itself, as Lumi's: the alert widens the pill sideways instead of hanging below it.
+            if model.alert?.kind == "notification" {
+                // Glim brings a message herself: room for who it is from and what it says.
+                return CGSize(width: max(notch.width + 200, 420), height: notch.height + 78)
+            }
+            return CGSize(width: max(notch.width + 170, 330), height: notch.height)
         }
         if let line = model.lyricLine, model.settings.pillMusic {
             // Lyrics run along the top of the screen, as Lumi's: the island grows sideways, never down over the
@@ -231,7 +236,7 @@ final class IslandGeometry: ObservableObject {
     func pillWidth(_ model: IslandModel) -> CGFloat {
         let s = model.settings
         // The same small pill whether Glim swims around it or sits in it as her eyes.
-        return s.pillWidth == "compact" ? 136 : s.pillWidth == "wide" ? 200 : 164
+        return s.pillWidth == "compact" ? 156 : s.pillWidth == "wide" ? 224 : 188
     }
 
     /// Room on the right of the pill for Glim's eyes and her little icon.
