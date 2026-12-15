@@ -162,6 +162,8 @@ final class SystemState: ObservableObject {
     // MARK: The app in front
 
     private func front(_ app: NSRunningApplication) {
+        // Opening the island makes Glim the front app for a moment; what you were using stays the app in front.
+        if app.processIdentifier == getpid() { return }
         let now = Date()
         if !frontApp.id.isEmpty {
             // A new day starts the count again.
@@ -183,7 +185,7 @@ final class SystemState: ObservableObject {
     private func readSight() {
         // Low tide off: nobody needs to know about fullscreen windows, so the window list is not read.
         guard settingsWantSight else { return }
-        guard let screen = NSScreen.screens.first, let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+        guard let screen = NSScreen.screens.first, let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier, pid != getpid(),
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return }
         let full = screen.frame.size
         let covers = windows.contains { w in

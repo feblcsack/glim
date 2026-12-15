@@ -13,7 +13,7 @@
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
-    <key>NSHumanReadableCopyright</key><string>Free software under the GPL-3.0-or-later. Based on Isle by zickrian.</string>
+    <key>NSHumanReadableCopyright</key><string>Free software under the GPL-3.0-or-later. See NOTICE.md for the code Glim builds on.</string>
     <key>NSAppleEventsUsageDescription</key><string>Glim asks Music and Spotify what is playing, and sends play, pause and skip to them.</string>
     <key>NSCalendarsUsageDescription</key><string>Glim shows today's events and a Join button before a meeting.</string>
     <key>NSCalendarsFullAccessUsageDescription</key><string>Glim shows today's events and a Join button before a meeting.</string>

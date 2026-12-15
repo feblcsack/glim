@@ -378,35 +378,37 @@ struct AlertView: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer().frame(height: geometry.notch.height)
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 if let mood = alert.glim {
-                    GlimView(mood: mood, scale: 1.5, look: .zero).frame(width: 36, height: 36)
+                    GlimView(mood: mood, scale: 1, look: .zero).frame(width: 24, height: 24)
+                } else if let bundle = alert.bundle, let icon = NotificationReader.icon(bundle) {
+                    Image(nsImage: icon).resizable().frame(width: 18, height: 18)
                 } else if alert.kind == "agent_asks" {
-                    // As Isle's: the assistant itself brings an agent's question.
-                    BotFace(expression: .surprised, size: 28).frame(width: 28)
+                    // The assistant itself brings an agent's question.
+                    BotFace(expression: .surprised, size: 20).frame(width: 20)
                 } else {
-                    Image(systemName: alert.symbol).font(.system(size: 15, weight: .regular)).foregroundStyle(alert.tone)
-                        .frame(width: 20)
+                    Image(systemName: alert.symbol).font(.system(size: 12)).foregroundStyle(alert.tone).frame(width: 16)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(alert.title).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(1)
-                    if !alert.detail.isEmpty {
-                        Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1)
-                    }
+                Text(alert.title).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText().lineLimit(1)
+                if !alert.detail.isEmpty {
+                    Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1).truncationMode(.tail)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
                 if let level = alert.level {
-                    TideLine(level: level, live: alert.live, rows: 3, tint: alert.tone == Tokens.textPrimary ? Accent.now : alert.tone)
-                        .frame(width: 96)
+                    TideLine(level: level, live: alert.live, rows: 2, tint: alert.tone == Tokens.textPrimary ? Accent.now : alert.tone)
+                        .frame(width: 56)
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(height: 44)
+            .padding(.horizontal, 14)
+            .frame(height: 32)
         }
         .contentShape(Rectangle())
         .onTapGesture {
             if alert.kind == "agent_asks" { model.page = .agents; model.open = true }
             if alert.kind == "bottle" { model.page = .tasks; model.open = true }
+            if alert.kind == "notification", let b = alert.bundle, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: b) {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            }
             model.dismissAlert()
         }
     }

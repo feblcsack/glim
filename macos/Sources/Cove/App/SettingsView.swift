@@ -123,7 +123,7 @@ struct SettingsView: View {
                     try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                     launchAtLogin = SMAppService.mainApp.status == .enabled
                 }))
-                Text("Glim \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"). Free software under the GPL, based on Isle by zickrian. Weather from Open-Meteo.")
+                Text("Glim \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"). Free software under the GPL-3.0; see NOTICE.md for the code it builds on. Weather from Open-Meteo, lyrics from LRCLIB.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -297,6 +297,16 @@ struct DaySettings: View {
                     Button("Reset") { model.calendar.style.categories = EventCategory.defaults }
                 }
             }
+            Section {
+                Text("Add your Google account to the Mac's Calendar once, and Glim shows its events, colours and Meet links with the rest. Glim reads them from the Mac, so there is nothing to sign in to here.")
+                    .font(.callout).foregroundStyle(.secondary)
+                ForEach(model.calendar.sources, id: \.name) { source in
+                    LabeledContent(source.name) { Text(source.calendars.joined(separator: ", ")).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                Button("Add a Google account…") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
+                }
+            } header: { Text("Google Calendar") }
             Section("Each calendar shows as") {
                 ForEach(model.calendar.calendars, id: \.id) { c in
                     Picker(c.name, selection: Binding(get: { model.calendar.style.calendars[c.id] ?? "" },

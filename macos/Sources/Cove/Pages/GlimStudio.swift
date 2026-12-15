@@ -113,7 +113,7 @@ private struct Swatches: View {
                 .buttonStyle(.plain)
                 .help(hex)
             }
-            if let custom {
+            if let custom, !Rendering.snapshot {
                 ColorPicker("", selection: Binding(get: { Color(hex: custom.wrappedValue.isEmpty ? "#5ED3B1" : custom.wrappedValue) },
                                                    set: { custom.wrappedValue = $0.hexString; selection = "custom" }), supportsOpacity: false)
                     .labelsHidden().frame(width: 24)
@@ -161,6 +161,9 @@ struct GlimStudio: View {
                     StudioRow(label: "Energy") {
                         Choice(selection: $settings.energy, options: [("chill", "Calm"), ("usual", "Usual"), ("playful", "Playful")])
                     }
+                    StudioRow(label: "Swim") {
+                        Toggles(items: [("Say hello", $settings.glimGreets), ("Notifications", $settings.glimNotifications)])
+                    }
                     StudioRow(label: "Talks") {
                         HStack(spacing: 8) {
                             Switch(isOn: $settings.speaksUp, label: "Glim speaks up")
@@ -170,7 +173,7 @@ struct GlimStudio: View {
                     StudioRow(label: "Sounds") {
                         HStack(spacing: 8) {
                             Switch(isOn: $settings.sounds, label: "Sounds")
-                            Slider(value: $settings.soundVolume, in: 0...1).frame(width: 120).disabled(!settings.sounds)
+                            if !Rendering.snapshot { Slider(value: $settings.soundVolume, in: 0...1).frame(width: 120).disabled(!settings.sounds) }
                         }
                     }
                     HStack {

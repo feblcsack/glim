@@ -1,7 +1,19 @@
 # Changelog
 
-Cove's releases. Isle's history, which Cove grew from, is in [docs/upstream-CHANGELOG.md](docs/upstream-CHANGELOG.md).
+Glim's releases (Glim was called Cove until 1.0.0).
 
+
+## 1.1.0 · 15 Dec 2026
+
+- Notifications from other apps come to Glim: a small row in the notch with the app's icon, and an Inbox page that keeps the last thirty. macOS doesn't hand them to apps, so Glim reads the log the system keeps; that needs Full Disk Access, once, and stays on the Mac.
+- In Eyes mode the pill is as small as it is while Glim swims around it.
+- Her icon follows the app in front, and the weather no longer takes it over: with VS Code open she shows the terminal, rain or not. The weather speaks only when nothing you use does.
+- Volume, Caps Lock, charging and the other alerts are one small row under the notch instead of a panel.
+- The open island is compact (540 by 264) and its pages scroll when they have more to show. The Focus page is tighter, and the group icons drop their label.
+- A switch for Glim's hello while she swims, in the Glim page and in Settings, so focus isn't interrupted.
+- The mirror starts the moment you tap its button and stops when you tap it again; it has a larger preview with a Mirror label. The app is now signed by its bundle id, so macOS keeps the camera choice across updates instead of asking after every build.
+- Settings → Day lists the accounts your calendars come from, with a shortcut to add a Google account to the Mac.
+- A README written for Glim, and a NOTICE for the code it builds on.
 
 ## 1.0.0 · 15 Dec 2026
 
@@ -17,7 +29,7 @@ Cove is now Glim. Settings and files move over by themselves the first time Glim
 
 ## [0.1.0] - 2026-12-15
 
-The first Cove: Isle 1.8.5 under a new name and a new look, on the Mac too.
+The first release, as Cove: a new look, and a native Mac app.
 
 - A native Mac app for macOS 13 and later, one universal build for Apple silicon and Intel. On a MacBook with a notch it wraps the real one; elsewhere it draws its own.
 - A new look on every system: the Sea glass palette, Geist for the interface and Departure Mono for figures. Progress of every kind is a tide line, a dithered pixel wave that fills as it rises.
@@ -40,8 +52,8 @@ The first Cove: Isle 1.8.5 under a new name and a new look, on the Mac too.
 - Low tide: the island ebbs to a thin line for fullscreen video, slideshows and screen sharing. Only agent questions, calls and a dying battery come through.
 - Harbor: pair two computers on your network with a 6-digit code, then share the clipboard and the Files tray between them, encrypted end to end.
 - Ambient waves or rain during a focus session.
-- On the Mac, the assistant's face from Isle: all 25 shapes, in their own colours or any of the 11, chosen in Settings → Assistant. It looks curious while it thinks, happy with an answer and surprised when an agent asks.
+- On the Mac, the assistant's face: all 25 shapes, in their own colours or any of the 11, chosen in Settings → Assistant. It looks curious while it thinks, happy with an answer and surprised when an agent asks.
 - On the Mac, Now Playing reads any app again on macOS 15.4 and later (Spotify, Music, browsers), and lyrics follow the song on the Music page and in one line under the closed island.
-- On the Mac, the Apps, System and AI usage pages from Isle.
+- On the Mac, the Apps, System and AI usage pages.
 
 Glim, Today, Weather, Notes, Prompter, the coloured calendar, bottles, low tide, Harbor and the ambient sound are in the Mac app in this release; GNOME and Windows get the new colours and type now, and these next.

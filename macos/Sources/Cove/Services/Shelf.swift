@@ -139,6 +139,9 @@ final class Mirror {
     }
 
     func stop() { queue.async { [self] in if session.isRunning { session.stopRunning() } } }
+
+    /// Whether the camera is already allowed: then the mirror starts at once, with no prompt.
+    static var allowed: Bool { AVCaptureDevice.authorizationStatus(for: .video) == .authorized }
 }
 
 struct MirrorPreview: NSViewRepresentable {
@@ -169,34 +172,38 @@ struct MirrorBubble: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16).fill(Tokens.ink2)
+            Color.black
             if state == true {
-                MirrorPreview().clipShape(RoundedRectangle(cornerRadius: 16))
+                MirrorPreview()
             } else if state == false {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     Image(systemName: "video.slash").font(.system(size: 18)).mutedText()
-                    Text("Allow the camera in System Settings").font(CoveType.ui(Tokens.Size.xs)).secondaryText().multilineTextAlignment(.center)
-                    QuietButton(title: "Open settings") {
+                    Text("Glim needs the camera").font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText()
+                    QuietButton(title: "Allow in Settings") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!)
                     }
                 }
-                .padding(8)
-            } else {
-                ProgressView().controlSize(.small)
+                .padding(12)
             }
         }
-        .frame(width: 184, height: 138)
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Accent.now.opacity(0.5)))
+        .frame(width: 228, height: 160)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.14)))
+        .overlay(alignment: .bottomLeading) {
+            Text("Mirror").font(CoveType.ui(Tokens.Size.xs, .medium)).foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8).frame(height: 20).background(Capsule().fill(.black.opacity(0.5))).padding(8)
+        }
         .overlay(alignment: .topTrailing) {
-            Button { Sounds.play(.close); model.mirror = false } label: {
+            Button { Sounds.play(.close); withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) { model.mirror = false } } label: {
                 Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 20, height: 20).background(Circle().fill(.black.opacity(0.55)))
+                    .frame(width: 22, height: 22).background(Circle().fill(.black.opacity(0.55)))
             }
-            .buttonStyle(.plain).padding(6).accessibilityLabel("Close the mirror")
+            .buttonStyle(.plain).padding(8).accessibilityLabel("Turn the mirror off")
         }
-        .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+        .shadow(color: .black.opacity(0.45), radius: 12, y: 6)
+        // It is on the moment it shows: the camera starts at once, and stops the moment it goes.
         .onAppear { Mirror.shared.start { state = $0 } }
         .onDisappear { Mirror.shared.stop() }
-        .transition(.scale(scale: 0.85, anchor: .topTrailing).combined(with: .opacity))
+        .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
     }
 }

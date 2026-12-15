@@ -50,8 +50,11 @@ if [ -n "${SIGN_IDENTITY:-}" ]; then
     codesign --force --options runtime --timestamp --entitlements packaging/macos/Cove.entitlements \
         --sign "$SIGN_IDENTITY" "$APP"
 else
+    # A designated requirement by bundle id, not by the build's hash: macOS keeps the camera, calendar and
+    # location choices across updates instead of asking again after every new build.
+    REQ='designated => identifier "io.github.feblcsack.glim"'
     codesign --force --sign - "$APP/Contents/Frameworks/CoveMedia.dylib"
-    codesign --force --sign - --entitlements packaging/macos/Cove.entitlements "$APP"
+    codesign --force --sign - --requirements "=$REQ" --entitlements packaging/macos/Cove.entitlements "$APP"
 fi
 codesign --verify --strict "$APP"
 lipo -info "$APP/Contents/MacOS/Glim"

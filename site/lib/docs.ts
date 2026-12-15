@@ -43,7 +43,7 @@ export const DOCS: Doc[] = [
         {list: ['Calendars and Reminders, for your day and meeting alerts', 'Location, for the weather (only rough coordinates go to Open-Meteo)', 'Automation of Music and Spotify, to read and control what plays', 'Camera, only for the mirror, only while it shows', 'Local network, for Harbor']},
       ]},
       {id: 'linux', title: 'Linux (GNOME)', blocks: [
-        'The Linux version is the GNOME Shell extension and daemon inherited from Isle. Install both with one line:',
+        'The Linux version is a GNOME Shell extension with a small daemon. It predates the Mac app and isn’t packaged for Glim yet. Install both with one line:',
         {code: 'curl -fsSL https://raw.githubusercontent.com/feblcsack/glim/main/get.sh | bash', lang: 'sh'},
         'Log out and back in once so GNOME Shell loads the extension.',
       ]},
@@ -88,7 +88,7 @@ export const DOCS: Doc[] = [
         {note: 'This is read on your Mac from the app in front and what plays. Nothing leaves it.'},
       ]},
       {id: 'weather', title: 'Rain, heat and cold', blocks: [
-        'With Shows → Weather on, a rain cloud with falling drops appears when rain is likely in the next two hours, a sun when it feels very hot, a snowflake when it is cold. Her eyes droop for rain and squint, with a drop of sweat, in the heat. Once a day Glim also says it out loud in the island: bring an umbrella, drink some water, take a warm layer.',
+        'The app in front wins: with VS Code open she shows the terminal even when rain is coming. With Shows → Weather on, and no app she has an icon for in front, a rain cloud with falling drops appears when rain is likely in the next two hours, a sun when it feels very hot, a snowflake when it is cold. Her eyes droop for rain and squint, with a drop of sweat, in the heat. Once a day Glim also says it out loud in the island: bring an umbrella, drink some water, take a warm layer.',
       ]},
     ],
   },
@@ -131,7 +131,8 @@ export const DOCS: Doc[] = [
         'The shelf stays between launches. Removing an item moves Glim’s copy to the Trash, never deletes it outright. In Settings → Behaviour you can keep links instead of copies.',
       ]},
       {id: 'mirror', title: 'Mirror', blocks: [
-        'Press the person button at the top of the open island for a small mirror. The camera runs only while the mirror shows, and stops when you close it or the island closes. Nothing is recorded.',
+        'Press the person button at the top of the open island. The mirror opens at once and the camera runs only while it shows: press the button again, the cross on the mirror, or let the island close, and the camera turns off. Nothing is recorded.',
+        'macOS asks for the camera the first time. Glim is signed by its bundle id, so the answer is kept when you update. If you said no, the mirror shows a button to Allow it in System Settings.',
       ]},
     ],
   },
@@ -164,6 +165,14 @@ export const DOCS: Doc[] = [
     sections: [
       {id: 'music', title: 'Music', blocks: ['Spotify, Apple Music or a browser tab: whatever plays shows with its cover and controls, and the island’s colours follow the cover.']},
       {id: 'weather', title: 'Weather', blocks: ['Hour-by-hour rain from six forecast models, with how many agree, and whether to take an umbrella. Set your city in Settings → Day, or let Glim use your location.']},
+      {id: 'google', title: 'Google Calendar', blocks: [
+        {steps: ['Open System Settings → Internet Accounts and add your Google account with Calendars on.', 'In Glim, open Settings → Day. Your Google calendars are listed under the account, each with its colour.', 'Pick the ones to show. Events, Meet links and the next-meeting countdown work as for any calendar.']},
+        {note: 'Glim reads Google through the Mac, so it never asks for your Google password and has no key of its own.'},
+      ]},
+      {id: 'inbox', title: 'Notifications', blocks: [
+        'Turn on Inbox in Settings → Behaviour. Messages from WhatsApp, Slack, Mail and the rest then show as a small row under the notch, with the app’s icon, and stay on the Inbox page. Click one to open its app.',
+        {steps: ['Press Allow Full Disk Access and switch Glim on in the list. macOS offers no other way to read other apps’ notifications, and the log it keeps never leaves your Mac.', 'In System Settings → Notifications, set each app you want in Glim to the alert style None, so the banner at the top right doesn’t appear twice.']},
+      ]},
       {id: 'day', title: 'Today', blocks: ['The day as an arc, what is due, your habits, and care reminders to drink water, rest your eyes and stretch.']},
     ],
   },

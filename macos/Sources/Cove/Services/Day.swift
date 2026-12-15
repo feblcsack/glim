@@ -334,6 +334,12 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// The accounts calendars come from (iCloud, Google, Exchange…) and the calendars in each.
+    var sources: [(name: String, calendars: [String])] {
+        Dictionary(grouping: store.calendars(for: .event), by: { $0.source?.title ?? "On this Mac" })
+            .map { ($0.key, $0.value.map(\.title).sorted()) }.sorted { $0.0 < $1.0 }
+    }
+
     /// All calendars, for assigning them a category in Settings.
     var calendars: [(id: String, name: String)] {
         store.calendars(for: .event).map { ($0.calendarIdentifier, $0.title) }.sorted { $0.name < $1.name }

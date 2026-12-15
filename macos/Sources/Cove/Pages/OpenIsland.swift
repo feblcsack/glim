@@ -11,7 +11,7 @@ struct OpenIsland: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            Group {
+            PageScroll(on: [.home, .today, .weather, .timer, .system, .usage, .devices].contains(model.page)) {
                 switch model.page {
                 case .home: HomePage()
                 case .today: TodayPage()
@@ -33,18 +33,19 @@ struct OpenIsland: View {
                 case .glim: GlimStudio()
                 case .eyes: EyeStudio()
                 case .pill: PillStudio()
+                case .inbox: InboxPage()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.top, geometry.notch.hardware ? geometry.notch.height + 4 : 12)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 16)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 14)
         .overlay(alignment: .topTrailing) {
             if model.mirror {
                 MirrorBubble()
                     .padding(.top, (geometry.notch.hardware ? geometry.notch.height + 4 : 12) + 36)
-                    .padding(.trailing, 20)
+                    .padding(.trailing, 16)
             }
         }
     }
@@ -62,18 +63,12 @@ struct OpenIsland: View {
             HStack(spacing: 2) {
                 ForEach(groups) { g in
                     Button { model.go(to: g) } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: g.symbol).font(.system(size: 13))
-                            if g == group {
-                                Text(g.title).font(CoveType.ui(Tokens.Size.sm, .medium)).lineLimit(1).fixedSize()
-                            }
-                        }
-                        .padding(.horizontal, g == group ? 10 : 0)
-                        .frame(minWidth: 28, minHeight: 28)
-                        .foregroundStyle(g == group ? Tokens.textPrimary : Tokens.textMuted)
-                        .background(Capsule().fill(g == group ? Accent.now.opacity(0.18) : .clear))
-                        .overlay(Capsule().strokeBorder(g == group ? Accent.now.opacity(0.45) : .clear))
-                        .contentShape(Capsule())
+                        Image(systemName: g.symbol).font(.system(size: 13))
+                            .frame(width: 28, height: 28)
+                            .foregroundStyle(g == group ? Tokens.textPrimary : Tokens.textMuted)
+                            .background(Circle().fill(g == group ? Accent.now.opacity(0.18) : .clear))
+                            .overlay(Circle().strokeBorder(g == group ? Accent.now.opacity(0.45) : .clear))
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .help(g.title)
@@ -88,7 +83,7 @@ struct OpenIsland: View {
                         Button { model.go(to: page) } label: {
                             Text(page.title).font(CoveType.ui(Tokens.Size.sm, .medium)).lineLimit(1).fixedSize()
                                 .foregroundStyle(model.page == page ? Tokens.textPrimary : Tokens.textMuted)
-                                .padding(.horizontal, 10).frame(height: 24)
+                                .padding(.horizontal, 8).frame(height: 24)
                                 .background(RoundedRectangle(cornerRadius: 6).fill(model.page == page ? Tokens.ink4 : .clear))
                                 .contentShape(Rectangle())
                         }
@@ -123,6 +118,24 @@ struct OpenIsland: View {
             .buttonStyle(.plain)
             .help("Customize Glim and the pill")
             .accessibilityLabel("Customize")
+        }
+    }
+}
+
+/// A page's room: the island is only as big as a page needs, so a page with more to show scrolls.
+struct PageScroll<Content: View>: View {
+    var on: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if on, !Rendering.snapshot {
+            GeometryReader { geo in
+                ScrollView(.vertical, showsIndicators: false) {
+                    content.frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .topLeading)
+                }
+            }
+        } else {
+            content
         }
     }
 }
