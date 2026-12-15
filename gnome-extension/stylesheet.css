@@ -1,0 +1,2087 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 zickrian */
+
+/* Cove. island.js draws the island black; this styles what sits on it (see docs/product-spec.md).
+ * A dark palette: surfaces #12181c #1a2126 #242c32; accents #7ccb8a #e5766b #5ed3b1 #e6b65c #7fb4d6. */
+
+/* ── Shared ───────────────────────────────────────────── */
+
+/* Inter, installed with Cove. St takes a single quoted family only: a list stops it reading the
+ * rules that follow. */
+#coveIsland {
+  color: #e8eef0;
+  font-family: "Geist";
+}
+
+/* Tabular figures for numbers that change or line up, so they hold still; prose keeps proportional
+ * ones ("11:10" and "cove-0.9.1" would space out). */
+.cove-compact-clock, .cove-compact-date, .cove-compact-countdown, .cove-header-time, .cove-recording-time,
+.cove-timer-time, .cove-stepper-value, .cove-time, .cove-volume-text, .cove-peek-value,
+.cove-call-duration, .cove-reminders-count, .cove-cal-event-time, .cove-cal-day, .cove-usage-percent {
+  font-feature-settings: "tnum";
+}
+
+.cove-button {
+  color: #e8eef0;
+  border-radius: 999px;
+  padding: 6px;
+  transition-duration: 120ms;
+}
+
+.cove-button:hover { background-color: rgba(232, 238, 240, 0.12); }
+.cove-button:active { background-color: rgba(232, 238, 240, 0.2); }
+.cove-button:focus { color: #e8eef0; }
+
+.cove-button-flat { background-color: transparent; }
+
+.cove-button-round { background-color: #1a2126; padding: 8px; }
+.cove-button-round:hover { background-color: #242c32; }
+.cove-button-small { padding: 6px; }
+
+/* Pill button with text (alert actions). */
+.cove-pill {
+  font-weight: 600;
+  border-radius: 999px;
+  transition-duration: 120ms;
+}
+
+/* Buttons: grey (solid, so an alert's glow never tints it), white text, lighter under the pointer.
+ * 25 px tall wherever they are: an alert's, a card's, Clear. */
+.cove-pill-small {
+  font-size: 12px;
+  padding: 5px 14px;
+  color: #e8eef0;
+  background-color: #1a2126;
+}
+
+.cove-pill-small:hover { background-color: #242c32; }
+.cove-pill-small:active { background-color: #34404a; }
+
+/* An alert's one thing to do now (Join), in the accent colour. */
+.cove-pill-accent { background-color: #5ed3b1; }
+.cove-pill-accent:hover { background-color: #6fd8b9; }
+.cove-pill-accent:active { background-color: #2e8f76; }
+
+.cove-art { background-color: #1a2126; }
+.cove-art-placeholder { color: rgba(232, 238, 240, 0.4); }
+
+.cove-level {
+  height: 5px;
+  border-radius: 3px;
+  background-color: rgba(232, 238, 240, 0.18);
+}
+
+.cove-level-fill { border-radius: 3px; background-color: #e8eef0; }
+
+.cove-bars { spacing: 2px; }
+.cove-bar { width: 3px; border-radius: 2px; background-color: #e8eef0; }
+
+.cove-empty { spacing: 4px; }
+.cove-empty-icon { color: rgba(232, 238, 240, 0.35); padding-bottom: 4px; }
+.cove-empty-title { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; }
+.cove-empty-hint { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+
+.cove-entry {
+  color: #e8eef0;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  border: none;
+  background-color: #12181c;
+  caret-color: #5ed3b1;
+  selection-background-color: rgba(10, 132, 255, 0.5);
+  selected-color: #e8eef0;
+}
+
+.cove-entry:focus { background-color: #1a2126; }
+.cove-entry StLabel.hint-text { color: rgba(232, 238, 240, 0.45); }
+
+/* Blur my Shell restyles every entry in the shell from an ancestor, with
+ * !important (light entries on a black island); the island's keep theirs. */
+#coveIsland .cove-entry { color: #e8eef0 !important; background-color: #12181c !important; }
+#coveIsland .cove-entry:focus {
+  background-color: #1a2126 !important;
+  box-shadow: none !important;
+}
+#coveIsland .cove-entry StLabel.hint-text { color: rgba(232, 238, 240, 0.45) !important; }
+
+/* ── Top bar ──────────────────────────────────────────── */
+
+/* The bar keeps the type and spacing GNOME and its theme give it, for its own items and other extensions' alike.
+ * With the island inside it, it is a little taller than GNOME's 2.2em (32 px at the usual text size), so the
+ * closed island and its clock read at a glance: 2.34em (34 px), and 2.47em (36 px) with Settings → Size on Large.
+ * The closed island is as tall, or with space below it (Settings) a little shorter. */
+#panel.cove-notch-bar { height: 2.34em; }
+#panel.cove-notch-bar.cove-large-bar { height: 2.47em; }
+
+/* Cove's bar is black or see-through in light and dark style alike: its text and icons stay white,
+ * as GNOME's light style has them over the overview (it makes them near-black otherwise). */
+#panel.cove-panel .panel-button { color: #e8eef0; }
+#panel.cove-panel .panel-button:focus, #panel.cove-panel .panel-button:hover { box-shadow: inset 0 0 0 100px rgba(232, 238, 240, 0.17); }
+#panel.cove-panel .panel-button:active, #panel.cove-panel .panel-button:checked { box-shadow: inset 0 0 0 100px rgba(232, 238, 240, 0.28); }
+#panel.cove-panel .panel-button:active:hover, #panel.cove-panel .panel-button:checked:hover { box-shadow: inset 0 0 0 100px rgba(232, 238, 240, 0.32); }
+#panel.cove-panel .panel-button#panelActivities .workspace-dot { background-color: #e8eef0; }
+/* Screen recording and sharing keep GNOME's own red and orange (its dark style's, as the bar is). */
+#panel.cove-panel .panel-button.screen-recording-indicator:focus,
+#panel.cove-panel .panel-button.screen-recording-indicator:hover { box-shadow: inset 0 0 0 100px #bd554b; }
+#panel.cove-panel .panel-button.screen-recording-indicator:active,
+#panel.cove-panel .panel-button.screen-recording-indicator:checked { box-shadow: inset 0 0 0 100px #c95e54; }
+#panel.cove-panel .panel-button.screen-recording-indicator:active:hover,
+#panel.cove-panel .panel-button.screen-recording-indicator:checked:hover { box-shadow: inset 0 0 0 100px #d0675d; }
+#panel.cove-panel .panel-button.screen-sharing-indicator:focus,
+#panel.cove-panel .panel-button.screen-sharing-indicator:hover { box-shadow: inset 0 0 0 100px #dfa448; }
+#panel.cove-panel .panel-button.screen-sharing-indicator:active,
+#panel.cove-panel .panel-button.screen-sharing-indicator:checked { box-shadow: inset 0 0 0 100px #e3ad52; }
+#panel.cove-panel .panel-button.screen-sharing-indicator:active:hover,
+#panel.cove-panel .panel-button.screen-sharing-indicator:checked:hover { box-shadow: inset 0 0 0 100px #e6b65c; }
+
+/* Cove's own clock in the bar (Settings → Clock in the top bar): figures that keep their width as minutes turn. */
+#panel .cove-bar-clock-label { font-feature-settings: "tnum"; }
+
+/* The glass bar has no colour, so its text and icons carry a soft shadow to
+ * stay readable on a light wallpaper. */
+#panel.cove-glass-bar .panel-button {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+
+/* ── Compact ──────────────────────────────────────────── */
+
+/* Each side's padding toward the clock is its gap to it; compact.js makes both sides as wide, and sets
+ * the room at the ends from the island's height. */
+.cove-compact-start { padding-right: 30px; }
+.cove-compact-end { padding-left: 30px; }
+
+.cove-compact-clock { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.cove-compact-clock-box { spacing: 6px; }
+/* AM or PM after the time with a 12-hour clock: 80% of its size, a little dimmer, a space's width from it. */
+.cove-compact-clock-row { spacing: 4px; }
+.cove-compact-meridiem { font-size: 13.6px; font-weight: 600; color: rgba(232, 238, 240, 0.72); padding-bottom: 1px; }
+/* The day before the time (Settings): as large, quieter, a little further from it than AM or PM. */
+.cove-compact-date { font-size: 17px; font-weight: 500; letter-spacing: -0.2px; margin-right: 2px; color: rgba(232, 238, 240, 0.7); }
+
+/* The timer alone: the minutes left at the right end, in the timer's colour, centred on the ring's square opposite.
+ * Sizes whose line is an even number of pixels tall, as the island is, so the words are centred to the pixel. */
+.cove-compact-countdown { font-size: 13.5px; font-weight: 600; letter-spacing: -0.3px; }
+.cove-compact-large .cove-compact-countdown { font-size: 14px; }
+
+/* Inside the top bar: a step smaller than hanging, a little over half the island's height. */
+.cove-compact-in-bar .cove-compact-start { padding-right: 28px; }
+.cove-compact-in-bar .cove-compact-end { padding-left: 28px; }
+.cove-compact-in-bar .cove-compact-clock { font-size: 16px; letter-spacing: -0.15px; }
+.cove-compact-in-bar .cove-compact-clock-row { spacing: 3px; }
+.cove-compact-in-bar .cove-compact-meridiem { font-size: 12.8px; padding-bottom: 0; }
+.cove-compact-in-bar .cove-compact-date { font-size: 16px; letter-spacing: -0.15px; }
+
+/* Settings → Size → Large: the type larger and its sides wider, hanging and in the bar (which is taller for it). */
+.cove-compact-large .cove-compact-start { padding-right: 34px; }
+.cove-compact-large .cove-compact-end { padding-left: 34px; }
+.cove-compact-large .cove-compact-clock, .cove-compact-large .cove-compact-date { font-size: 18.5px; letter-spacing: -0.25px; }
+.cove-compact-large .cove-compact-meridiem { font-size: 14.8px; }
+.cove-compact-large .cove-compact-song { font-size: 15px; }
+.cove-compact-large.cove-compact-in-bar .cove-compact-start { padding-right: 30px; }
+.cove-compact-large.cove-compact-in-bar .cove-compact-end { padding-left: 30px; }
+.cove-compact-large.cove-compact-in-bar .cove-compact-clock, .cove-compact-large.cove-compact-in-bar .cove-compact-date { font-size: 17.5px; letter-spacing: -0.2px; }
+.cove-compact-large.cove-compact-in-bar .cove-compact-meridiem { font-size: 14px; padding-bottom: 1px; }
+.cove-compact-large.cove-compact-in-bar .cove-compact-song { font-size: 14.5px; }
+
+.cove-unseen-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: #e8eef0;
+}
+
+/* Live activities: privacy dots and screen recording */
+
+.cove-privacy-dots { spacing: 4px; padding-left: 4px; }
+/* On the closed island, a tight cluster after the right side's sign. */
+.cove-compact-trail .cove-privacy-dots { padding-left: 0; }
+
+.cove-privacy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+}
+
+.cove-privacy-dot.camera { background-color: #7ccb8a; }
+.cove-privacy-dot.microphone { background-color: #e6b65c; }
+.cove-privacy-dot.screenShare { background-color: #5ed3b1; }
+/* Sharing the Shelf with a phone: violet, the bot's glow; no other dot is. */
+.cove-privacy-dot.phone { background-color: #b59ad6; }
+
+.cove-recording-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background-color: #e5766b;
+}
+
+/* A call, in green; a red microphone while muted. */
+.cove-call-icon { color: #7ccb8a; }
+.cove-call-muted { color: #e5766b; }
+/* The closed island's right side: its sign, then the privacy dots. */
+.cove-compact-trail { spacing: 6px; }
+/* The song's title and artist in the clock's place (Settings): a step smaller than the time, the artist quieter. */
+.cove-compact-song { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; }
+.cove-compact-in-bar .cove-compact-song { font-size: 13.5px; }
+
+/* ── Alerts (peek) ────────────────────────────────────── */
+
+/* As much room on the left as above and below the badge (PADDING in peek.js); more on the right, where words, a
+ * figure or a button end, to keep them clear of the corner's curve (END_PADDING). */
+.cove-peek-row { padding: 0 14px 0 9px; spacing: 10px; }
+/* At the top, as its texts and the assistant beside them are (peek.js); the room below is in its height. */
+.cove-peek-row-asks { padding: 12px 12px 0 12px; spacing: 12px; }
+/* Lit along its edges: more room, so the buttons stay clear of the light (GLOW_PADDING in peek.js). */
+.cove-peek-row-glow { padding: 16px 16px 0 16px; }
+
+/* The badge's colour comes from the alert (peek.js); a hairline on top
+ * gives it depth. */
+.cove-peek-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.12);
+}
+
+/* Inside a level ring: a smaller badge, lit like the others (peek.js). */
+.cove-peek-ring-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+}
+
+/* A short state on the right, e.g. Caps Lock "On", in the alert's colour. */
+.cove-peek-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.cove-peek-title { font-size: 14px; font-weight: 600; }
+.cove-peek-subtitle { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+.cove-peek-code {
+    font-family: monospace;
+    font-size: 12px;
+    color: rgba(232, 238, 240, 0.9);
+    margin-top: 6px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background-color: rgba(232, 238, 240, 0.08);
+}
+/* Its buttons; the space between them is ACTIONS_SPACING in peek.js. */
+.cove-peek-actions { padding-top: 10px; }
+/* The × on an alert's icon under the pointer (widgets.js `cornerClose`). */
+.cove-corner-close {
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  color: rgba(232, 238, 240, 0.85);
+  background-color: #242c32;
+  border: 1px solid rgba(232, 238, 240, 0.14);
+}
+.cove-corner-close:hover { color: #e8eef0; background-color: #34404a; }
+.cove-corner-close:active { background-color: #4c5a64; }
+.cove-peek-answered { spacing: 6px; padding-top: 9px; }
+.cove-peek-answered-text { font-size: 12px; font-weight: 600; }
+.cove-peek-allowed { color: #7ccb8a; }
+.cove-peek-denied { color: #e5766b; }
+.cove-peek-value { font-size: 18px; font-weight: 600; letter-spacing: -0.4px; }
+.cove-peek-level-box { spacing: 8px; }
+.cove-peek-level-text { font-size: 12px; font-weight: 600; min-width: 30px; text-align: right; }
+
+/* Settings → Size → Large: an alert's type 12% larger, in the same height. */
+.cove-peek-large .cove-peek-title { font-size: 15.5px; }
+.cove-peek-large .cove-peek-subtitle, .cove-peek-large .cove-peek-status,
+.cove-peek-large .cove-peek-answered-text { font-size: 13.5px; }
+.cove-peek-large .cove-peek-value { font-size: 20px; }
+.cove-peek-large .cove-peek-level-text { font-size: 13.5px; min-width: 34px; }
+
+/* ── Voice assistant ──────────────────────────────────── */
+
+/* The orb on the left, then what was heard above the answer (voice.js sizes them to match). */
+.cove-voice-row { padding: 14px 16px 20px 16px; spacing: 12px; }
+.cove-voice-orb { border-radius: 999px; }
+.cove-voice-heard { font-size: 12px; color: rgba(232, 238, 240, 0.5); padding-bottom: 2px; }
+.cove-voice-text { font-size: 15px; font-weight: 500; letter-spacing: -0.1px; }
+.cove-voice-text-dim { color: rgba(232, 238, 240, 0.6); }
+.cove-voice-text-long { font-size: 14px; font-weight: 400; color: rgba(232, 238, 240, 0.92); }
+.cove-voice-hint { font-size: 12px; color: rgba(232, 238, 240, 0.5); padding-top: 4px; }
+.cove-voice-steps { spacing: 3px; padding-top: 5px; }
+.cove-voice-step { spacing: 6px; }
+.cove-voice-step-tick { color: rgba(232, 238, 240, 0.45); }
+.cove-voice-step-text { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+.cove-voice-sign-in { margin-top: 10px; }
+.cove-voice-heard-row { spacing: 4px; }
+.cove-voice-heard-button { padding: 0; border-radius: 6px; }
+.cove-voice-heard-button:hover .cove-voice-heard { color: rgba(232, 238, 240, 0.75); }
+.cove-voice-earlier { color: rgba(232, 238, 240, 0.5); }
+.cove-voice-still { font-size: 12px; color: rgba(232, 238, 240, 0.46); padding-top: 4px; }
+.cove-voice-undo { spacing: 8px; padding-bottom: 6px; }
+.cove-voice-ideas { spacing: 6px; padding-top: 8px; }
+.cove-voice-idea {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    color: rgba(232, 238, 240, 0.8);
+    background-color: rgba(232, 238, 240, 0.09);
+    border: 1px solid transparent;
+}
+.cove-voice-idea:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.13); }
+.cove-voice-undo-text { font-size: 12px; color: rgba(232, 238, 240, 0.6); }
+.cove-voice-undo-button { font-size: 12px; padding: 3px 10px; }
+
+/* The command card, set straight on the pill (no box of its own): what it is for, the command coloured as a
+   shell would, then what to know on the left and Deny or Run on the right. */
+.cove-card { margin-top: 8px; spacing: 8px; }
+.cove-card-ended { spacing: 5px; }
+.cove-card-head { spacing: 8px; }
+.cove-card-title { font-size: 13px; font-weight: 600; }
+.cove-card-subtitle { font-size: 12px; color: rgba(232, 238, 240, 0.5); font-feature-settings: "tnum"; }
+.cove-card-terminal { padding: 8px 11px; spacing: 4px; border-radius: 10px; background-color: rgba(232, 238, 240, 0.07); }
+.cove-card-ended .cove-card-terminal { padding: 5px 10px; background-color: rgba(232, 238, 240, 0.05); }
+.cove-card-line { spacing: 10px; }
+.cove-copy-button { padding: 0; border-radius: 4px; }
+.cove-copy-button:hover .cove-card-command, .cove-copy-button:hover .cove-chat-command-text { color: #e8eef0; }
+.cove-card-command { font-family: monospace; font-size: 12px; }
+.cove-card-output { font-family: monospace; font-size: 11px; color: rgba(232, 238, 240, 0.46); }
+.cove-card-output-failed { color: #ea8a80; }
+.cove-card-sweep { margin-top: 2px; }
+.cove-card-foot { spacing: 8px; }
+.cove-card-risks { spacing: 6px; }
+.cove-card-risk { spacing: 6px; color: #ecc57b; }
+.cove-card-risk-removes { color: #ea8a80; }
+.cove-card-risk-text { font-size: 12px; font-weight: 500; }
+.cove-card-button { padding: 5px 8px 5px 14px; }
+.cove-card-button-plain { padding: 5px 14px; }
+.cove-card-button-box { spacing: 8px; }
+.cove-card-button-label { font-size: 12px; font-weight: 600; }
+.cove-card-key { font-size: 11px; font-weight: 500; padding: 0 1px; }
+.cove-card-ghost { color: #e8eef0; }
+.cove-card-ghost .cove-card-key { color: rgba(232, 238, 240, 0.46); }
+.cove-card-run, .cove-pill-white { color: #000000; background-color: #e8eef0; }
+.cove-card-run:hover, .cove-pill-white:hover { background-color: rgba(232, 238, 240, 0.86); }
+.cove-card-run:active, .cove-pill-white:active { background-color: rgba(232, 238, 240, 0.72); }
+.cove-card-run .cove-card-key { color: rgba(0, 0, 0, 0.45); }
+.cove-card-status { spacing: 5px; }
+.cove-card-status-text { font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
+.cove-card-done { color: #7ccb8a; }
+.cove-card-failed { color: #e5766b; }
+.cove-card-denied { color: rgba(232, 238, 240, 0.5); }
+
+/* The conversation, above the pill. */
+.cove-chat { padding: 10px 16px 0 16px; spacing: 8px; }
+.cove-chat-header { spacing: 8px; }
+.cove-chat-title { font-size: 12px; font-weight: 600; color: rgba(232, 238, 240, 0.46); }
+.cove-chat-copied, .cove-card-copied { color: #7ccb8a; }
+.cove-chat-new { padding: 5px; color: rgba(232, 238, 240, 0.75); background-color: rgba(232, 238, 240, 0.08); }
+.cove-chat-new:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.16); }
+.cove-chat-list { spacing: 10px; padding-top: 6px; padding-bottom: 4px; }
+.cove-chat-scroll { -st-vfade-offset: 28px; }
+.cove-chat-user { padding: 6px 12px; spacing: 5px; border-radius: 15px; background-color: rgba(232, 238, 240, 0.12); }
+.cove-chat-user-body { spacing: 6px; }
+.cove-chat-images { spacing: 6px; }
+.cove-chat-image { width: 96px; height: 72px; border-radius: 9px; overflow: hidden; background-color: rgba(232, 238, 240, 0.08); }
+.cove-chat-user-text { font-size: 13px; }
+.cove-chat-reply { font-size: 13px; color: rgba(232, 238, 240, 0.9); }
+.cove-chat-reply-row { spacing: 8px; }
+.cove-chat-time { font-size: 11px; font-weight: 600; color: rgba(232, 238, 240, 0.46); font-feature-settings: "tnum"; }
+.cove-chat-command { spacing: 8px; }
+.cove-chat-command-text { font-family: monospace; font-size: 11px; padding: 5px 9px; border-radius: 8px; background-color: rgba(232, 238, 240, 0.06); }
+/* As wide whatever it says, so the command beside it keeps its width. */
+.cove-chat-command-status { min-width: 56px; }
+.cove-chat-command-status .cove-card-status-text { font-size: 11px; }
+
+/* The round button at the row's end: 32 px with any of its icons (see ACTION_SIZE in voice.js). */
+.cove-voice-action { padding: 8px; color: rgba(232, 238, 240, 0.7); background-color: rgba(232, 238, 240, 0.08); }
+.cove-voice-action:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.15); }
+.cove-voice-action:active { background-color: rgba(232, 238, 240, 0.22); }
+.cove-voice-stop { padding: 10px; color: #e8eef0; background-color: rgba(232, 238, 240, 0.14); }
+.cove-voice-send { padding: 7px; border-radius: 999px; color: #000000; background-color: #e8eef0; transition-duration: 150ms; }
+.cove-voice-send-mic { color: #e8eef0; background-color: rgba(232, 238, 240, 0.14); }
+.cove-voice-send-mic:hover { background-color: rgba(232, 238, 240, 0.24); }
+
+/* The typed request: a quiet field, no accent ring (GNOME's and Blur my Shell's, with !important). */
+.cove-voice-attachments { spacing: 8px; margin-bottom: 6px; }
+.cove-voice-attachment { width: 48px; height: 48px; border-radius: 10px; background-color: rgba(232, 238, 240, 0.09); border: 1px solid rgba(232, 238, 240, 0.12); padding: 2px; }
+.cove-voice-attachment-thumb { border-radius: 8px; }
+.cove-voice-attachment-remove {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.78);
+  color: rgba(232, 238, 240, 0.9);
+  border: 1px solid rgba(232, 238, 240, 0.18);
+}
+.cove-voice-attachment-remove:hover { background-color: rgba(0, 0, 0, 0.94); color: #e8eef0; }
+
+#coveIsland .cove-voice-entry,
+#coveIsland .cove-voice-entry:hover,
+#coveIsland .cove-voice-entry:focus,
+#coveIsland .cove-voice-entry:focus:hover {
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 0;
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
+  color: #e8eef0 !important;
+  background-color: rgba(232, 238, 240, 0.09) !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  caret-color: #e8eef0;
+  selection-background-color: rgba(232, 238, 240, 0.28);
+  selected-color: #e8eef0;
+}
+#coveIsland .cove-voice-entry:focus,
+#coveIsland .cove-voice-entry:focus:hover { border: 1px solid rgba(232, 238, 240, 0.16) !important; }
+#coveIsland .cove-voice-entry StLabel.hint-text { color: rgba(232, 238, 240, 0.45) !important; }
+.cove-compact-warning { color: #e5766b; }
+.cove-header-mic { padding: 4px; color: rgba(232, 238, 240, 0.6); }
+.cove-header-mic:hover { color: #e8eef0; }
+
+/* ── Expanded: frame ──────────────────────────────────── */
+
+/* What shows lines up with the pages' 20px edges: the open tab's pill on the left, the settings icon on the right. */
+.cove-header { padding: 0 16px 0 20px; }
+.cove-header-clock { spacing: 8px; }
+
+/* Tabs to the pages: icons, with the open page's name in a lit pill. */
+.cove-tabs { spacing: 2px; }
+
+.cove-tab {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #e8eef0;
+  transition-duration: 150ms;
+}
+
+/* The open tab sits on a dark grey pill; no outlines. */
+.cove-tab:hover,
+.cove-tab:focus { background-color: rgba(232, 238, 240, 0.05); color: #e8eef0; }
+.cove-tab:checked { background-color: rgba(232, 238, 240, 0.09); }
+.cove-tab-box { spacing: 0; min-height: 18px; }
+/* The gap from the icon is the name's own margin, so a closed name takes no room (expanded.js). Its 17 px
+ * line plus 1: every tab an even 26 px, centred to the pixel in the bar, the name on the clock's line. */
+.cove-tab-label { font-size: 13px; font-weight: 600; margin-left: 6px; padding-bottom: 1px; }
+
+/* A dot on a tab whose page has news. */
+.cove-tab-badge {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: #e5766b;
+}
+.cove-header-date { font-size: 13px; color: rgba(232, 238, 240, 0.9); }
+.cove-header-time { font-size: 13px; font-weight: 600; }
+.cove-header-time-box { spacing: 3px; }
+.cove-header-meridiem { font-size: 10.4px; font-weight: 600; color: rgba(232, 238, 240, 0.72); padding-bottom: 1px; }
+.cove-header-settings { padding: 4px; color: rgba(232, 238, 240, 0.6); }
+.cove-header-settings:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.1); }
+.cove-header-status { spacing: 10px; }
+
+.cove-recording-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background-color: rgba(255, 69, 58, 0.18);
+}
+
+.cove-recording-pill:hover { background-color: rgba(255, 69, 58, 0.32); }
+.cove-recording-pill-box { spacing: 6px; }
+.cove-recording-time { font-size: 12px; font-weight: 700; color: #ea8a80; }
+
+/* Pages line up with the header's edges, as far in as the room below them (BOTTOM_PADDING in expanded.js). */
+.cove-page { padding: 6px 20px 0 20px; }
+
+/* ── Music ────────────────────────────────────────────── */
+
+.cove-player { spacing: 20px; }
+.cove-player-column { spacing: 4px; }
+.cove-player-head { spacing: 8px; }
+.cove-player-modes { spacing: 8px; }
+.cove-player-modes .cove-button { padding: 5px; color: rgba(232, 238, 240, 0.75); }
+.cove-player-top { spacing: 14px; }
+.cove-player-texts { spacing: 1px; }
+.cove-track-title { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.cove-track-subtitle { font-size: 13px; color: rgba(232, 238, 240, 0.55); }
+/* The playing app's icon on the cover's corner, ringed in black. */
+.cove-app-badge {
+  padding: 2px;
+  border-radius: 999px;
+  background-color: #000000;
+}
+
+.cove-player-progress { spacing: 10px; padding-top: 6px; }
+
+.cove-time {
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 34px;
+  color: rgba(232, 238, 240, 0.6);
+}
+
+.cove-time-end { text-align: right; }
+
+.cove-slider { height: 16px; }
+.cove-slider-track { border-radius: 2px; background-color: rgba(232, 238, 240, 0.2); }
+.cove-slider-fill { border-radius: 2px; background-color: #e8eef0; }
+/* The played part as a wave with the music (Settings → Alerts → Seekbar moves with the music): the fill's colour. */
+.cove-slider-wave { color: #e8eef0; }
+.cove-slider-knob { border-radius: 6px; background-color: #e8eef0; }
+
+.cove-transport { spacing: 20px; }
+.cove-play { padding: 6px; }
+.cove-mode-toggle.on { background-color: rgba(232, 238, 240, 0.16); }
+
+/* Volume and outputs */
+
+.cove-audio-layout { spacing: 8px; padding-top: 2px; }
+/* Its speaker over the outputs' icons, the slider from where their names start (.cove-output-button). */
+.cove-volume-row { spacing: 6px; padding-left: 6px; }
+.cove-volume-text { font-size: 12px; font-weight: 600; min-width: 46px; text-align: right; color: rgba(232, 238, 240, 0.85); }
+.cove-output-list { spacing: 4px; }
+
+.cove-output-button {
+  border-radius: 12px;
+  padding: 6px 12px;
+  color: #e8eef0;
+  transition-duration: 120ms;
+}
+
+.cove-output-button:hover { background-color: #12181c; }
+.cove-output-button.active { background-color: #12181c; }
+.cove-output-row { spacing: 12px; }
+.cove-output-name { font-size: 13px; font-weight: 600; }
+.cove-output-detail { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+
+/* Lyrics: the player in a column beside the words. */
+
+.cove-lyrics-layout { spacing: 26px; }
+/* 248 wide: a title of the usual length fits beside the lyrics' pin (see .cove-lyrics-pin). */
+.cove-lyrics-side { width: 248px; spacing: 8px; }
+.cove-lyrics-side .cove-player-top { spacing: 12px; }
+.cove-lyrics-side .cove-player-progress { padding-top: 2px; }
+.cove-lyrics-controls { spacing: 4px; }
+.cove-lyrics-controls .cove-transport { spacing: 14px; }
+.cove-lyrics-controls .cove-mode-toggle { color: rgba(232, 238, 240, 0.75); }
+/* The lyrics' pin (keeps the island open on them), right of the title and quiet until pressed: small, so the title
+ * keeps most of the line and the line stays its height. */
+.cove-lyrics-title-line { spacing: 4px; }
+.cove-lyrics-pin { color: rgba(232, 238, 240, 0.55); padding: 2px; }
+.cove-lyrics-pin:hover, .cove-lyrics-pin.on { color: #e8eef0; }
+.cove-side-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+.cove-side-artist { font-size: 12px; color: rgba(232, 238, 240, 0.6); }
+.cove-side-bars { padding-top: 5px; }
+
+/* Lines fade at the edges as they scroll; room below lets the last ones
+ * reach the reading line. */
+.cove-lyrics-scroll { -st-vfade-offset: 26px; }
+.cove-lyrics-column, .cove-lyrics-block { spacing: 2px; }
+.cove-lyrics-end { height: 72px; }
+
+/* Size, brightness and scale per line are set in lyrics.js. */
+.cove-lyric-line {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  padding: 3px 0;
+  color: #e8eef0;
+}
+
+.cove-lyric-line.plain {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(232, 238, 240, 0.85);
+}
+
+/* A pause in the singing. */
+.cove-lyric-dots { spacing: 6px; padding: 9px 2px; }
+.cove-lyric-dot { width: 7px; height: 7px; border-radius: 4px; background-color: #e8eef0; }
+
+/* No lines: loading, not found, instrumental, or the service unreachable. */
+.cove-lyrics-state { spacing: 3px; }
+.cove-lyrics-state-icon { color: rgba(232, 238, 240, 0.4); padding-bottom: 5px; }
+.cove-lyrics-state-dots { padding: 4px 0 8px 0; }
+.cove-lyrics-state-dots .cove-lyric-dot { background-color: rgba(232, 238, 240, 0.6); }
+.cove-lyrics-state-title { font-size: 14px; font-weight: 600; color: rgba(232, 238, 240, 0.85); }
+.cove-lyrics-state-hint { font-size: 12px; color: rgba(232, 238, 240, 0.55); }
+
+/* ── Call ─────────────────────────────────────────────── */
+
+/* The call's window; call.js rounds its corners and draws a hairline edge. */
+.cove-call-preview { background-color: #12181c; border-radius: 14px; }
+.cove-call-preview-button { border-radius: 14px; }
+.cove-call-preview-button:focus { color: #e8eef0; }
+.cove-call-placeholder { spacing: 8px; }
+.cove-call-hint { font-size: 11px; font-weight: 500; color: rgba(232, 238, 240, 0.5); }
+
+/* Over the preview under the pointer: where a click goes. */
+.cove-call-preview-hover {
+  padding: 9px;
+  border-radius: 999px;
+  color: #e8eef0;
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.cove-call-side { spacing: 2px; }
+.cove-call-head { spacing: 8px; }
+.cove-call-name { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.cove-call-status { spacing: 5px; padding-left: 1px; }
+.cove-call-kind { font-size: 13px; color: rgba(232, 238, 240, 0.55); }
+.cove-call-duration { font-size: 13px; font-weight: 600; color: #7ccb8a; }
+
+/* Round buttons with captions; mute turns white while on. */
+.cove-call-controls { spacing: 18px; padding-top: 14px; }
+.cove-call-control-box { spacing: 5px; }
+
+.cove-call-control {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  color: #e8eef0;
+  background-color: #1a2126;
+  transition-duration: 120ms;
+}
+
+.cove-call-control:focus { color: #e8eef0; }
+.cove-call-control:hover { background-color: #242c32; }
+.cove-call-control:checked { color: #000000; background-color: #e8eef0; }
+.cove-call-control:checked:hover { background-color: #d9e1e4; }
+.cove-call-control-label { font-size: 11px; font-weight: 500; color: rgba(232, 238, 240, 0.6); }
+
+/* The Call tab's phone is green, like the call itself. */
+.cove-tab-call StIcon { color: #7ccb8a; }
+
+/* ── Focus ────────────────────────────────────────────── */
+
+/* The Focus page (timer.js): a ring with the time and the phase, steppers for the lengths, and Start. */
+.cove-timer-time { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+.cove-timer-phase { font-size: 12px; font-weight: 500; color: rgba(232, 238, 240, 0.55); }
+
+/* "Work  25  −  +", as a pill. */
+.cove-steppers { spacing: 8px; }
+.cove-stepper { padding: 3px 4px 3px 12px; spacing: 8px; border-radius: 999px; background-color: #12181c; }
+.cove-stepper-name { font-size: 12px; font-weight: 500; color: rgba(232, 238, 240, 0.55); width: 40px; }
+.cove-stepper-value { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; width: 26px; text-align: right; padding-right: 6px; }
+/* The length is a field as well: quiet until the pointer is on it or it is being typed in. */
+#coveIsland .cove-stepper-entry,
+#coveIsland .cove-stepper-entry:hover,
+#coveIsland .cove-stepper-entry:focus,
+#coveIsland .cove-stepper-entry:focus:hover {
+  /* Room for three digits ("180"), in step with the text's size: a field scrolls what it can't fit. */
+  width: 2.4em;
+  min-height: 0;
+  padding: 0 6px 0 0;
+  border: none !important;
+  border-radius: 6px;
+  color: #e8eef0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  caret-color: #e8eef0;
+  selection-background-color: rgba(232, 238, 240, 0.28);
+  selected-color: #e8eef0;
+}
+#coveIsland .cove-stepper-entry:hover { background-color: rgba(232, 238, 240, 0.08) !important; }
+#coveIsland .cove-stepper-entry:focus,
+#coveIsland .cove-stepper-entry:focus:hover { background-color: rgba(232, 238, 240, 0.16) !important; }
+.cove-stepper-button { padding: 6px; border-radius: 999px; color: rgba(232, 238, 240, 0.8); }
+.cove-stepper-button:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.1); }
+/* While a session runs the lengths are locked (timer.js): each reads on in grey, its − / + faint. */
+#coveIsland .cove-stepper-locked .cove-stepper-entry { color: rgba(232, 238, 240, 0.6) !important; }
+
+/* Reset as tall as Start beside it. */
+.cove-timer-controls { spacing: 8px; }
+.cove-timer-controls .cove-button-round { padding: 10px; }
+.cove-start-pill { padding: 8px 18px; border-radius: 999px; color: #e8eef0; background-color: #1a2126; }
+.cove-start-pill:hover { background-color: #242c32; }
+.cove-start-pill-box { spacing: 7px; }
+.cove-start-pill-label { font-size: 14px; font-weight: 600; }
+
+/* "More" turns the right side over: every length in two columns between the ring and ✓, with room for the longest
+ * name ("Long break"), and the switches for what starts on its own. */
+.cove-timer-columns { spacing: 8px; }
+.cove-stepper-name-wide { width: 5.7em; }
+/* A row pressed as a whole ("More ›", a switch's): as tall as a stepper, lighter under the pointer or the keys. */
+.cove-timer-row { transition-duration: 120ms; }
+.cove-timer-row:hover, .cove-timer-row:focus { background-color: #1a2126; }
+.cove-timer-row-box { min-height: 24px; spacing: 8px; }
+.cove-timer-more { padding-right: 10px; }
+.cove-timer-switch { padding-right: 8px; }
+.cove-timer-switch-name { font-size: 12px; font-weight: 500; color: rgba(232, 238, 240, 0.55); }
+/* 30 × 18 with its padding (St's width and height are the content's): the knob 2 px in on every side, 12 px to
+   travel (KNOB_TRAVEL in pages/timer.js). */
+.cove-switch {
+  width: 26px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 9px;
+  background-color: rgba(232, 238, 240, 0.16);
+  transition-duration: 150ms;
+}
+.cove-switch-knob { width: 14px; height: 14px; border-radius: 7px; background-color: rgba(232, 238, 240, 0.55); }
+.cove-timer-switch:checked .cove-switch { background-color: #7ccb8a; }
+.cove-timer-switch:checked .cove-switch-knob { background-color: #e8eef0; }
+/* Done as tall as Reset and Start, whose place it takes. */
+.cove-timer-done { padding: 10px; }
+
+/* ── Lists (notifications, calendar) ──────────────────── */
+
+/* Lists fade out at an edge that scrolls on, instead of being cut. The notifications' list ends after its last whole
+ * card (see `_snapToRows`): the fade as tall as the room left there (the list's spacing and this padding). */
+.cove-task-scroll { padding: 6px 0; -st-vfade-offset: 12px; }
+.cove-task-add-icon { color: rgba(232, 238, 240, 0.5); padding-right: 4px; }
+.cove-task-remove { padding: 3px; color: rgba(232, 238, 240, 0.7); }
+
+/* ── Reminders ────────────────────────────────────────── */
+
+/* Reminders: an orange title and count (as large as the timer's caption beside it), rows of a ring and a title
+ * over a hairline. A 24 px header and 24 px rows fit five whole rows in the 144 px page. */
+.cove-reminders-header { height: 24px; padding: 0; spacing: 8px; }
+.cove-reminders-title { font-size: 14px; font-weight: 600; color: #e6b65c; letter-spacing: -0.1px; }
+.cove-reminders-count { font-size: 14px; font-weight: 600; letter-spacing: -0.2px; color: #e6b65c; padding-right: 2px; }
+
+/* Lists fade out at an edge that scrolls on, instead of being cut. */
+.cove-reminder-scroll { -st-vfade-offset: 14px; }
+.cove-reminder { min-height: 24px; spacing: 10px; }
+/* The ring by the first line; a wrapped title gets a little air above and below. */
+.cove-reminder .cove-reminder-check { margin-top: 3px; }
+.cove-reminder-new .cove-reminder-check { margin-top: 0; }
+.cove-reminder-title-box { padding: 3px 0; }
+
+/* An 18 px ring; ticked, it turns orange with a 10 px dot inside. */
+.cove-reminder-check {
+  width: 10px;
+  height: 10px;
+  padding: 2.5px;
+  border-radius: 99px;
+  border: 1.5px solid rgba(232, 238, 240, 0.32);
+  transition-duration: 160ms;
+}
+
+.cove-reminder-check:hover { border-color: rgba(232, 238, 240, 0.6); }
+.cove-reminder-check:checked { border-color: #e6b65c; }
+.cove-reminder-check.faint { border-color: rgba(232, 238, 240, 0.14); }
+.cove-reminder-dot { border-radius: 99px; background-color: #e6b65c; }
+
+.cove-reminder-content { spacing: 6px; padding-right: 2px; }
+/* The hairline runs under the text, from the title to the edge. */
+.cove-reminder-line { height: 1px; background-color: rgba(232, 238, 240, 0.1); }
+.cove-reminder-title { font-size: 13px; color: #e8eef0; transition-duration: 200ms; }
+.cove-reminder-limit { font-size: 11px; color: #e5766b; padding-top: 2px; }
+.cove-reminder-title.done { color: rgba(232, 238, 240, 0.38); }
+.cove-reminder-strike { height: 1.5px; background-color: rgba(232, 238, 240, 0.45); }
+.cove-reminder-remove { padding: 3px; border-radius: 99px; color: rgba(232, 238, 240, 0.5); }
+.cove-reminder-remove:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.1); }
+
+.cove-reminders-empty { font-size: 13px; font-weight: 600; color: rgba(232, 238, 240, 0.55); padding-top: 22px; }
+
+/* Plain text fields, inside the row (Blur my Shell restyles entries with !important). */
+#coveIsland .cove-reminder-field,
+#coveIsland .cove-reminder-field:focus {
+  font-size: 13px;
+  padding: 0;
+  border: none;
+  color: #e8eef0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  caret-color: #e8eef0;
+  /* Not the theme's accent (orange on Ubuntu): a quiet selection, as the assistant's field has. */
+  selection-background-color: rgba(232, 238, 240, 0.28);
+  selected-color: #e8eef0;
+}
+
+/* GNOME indents the placeholder (more since 49); here it lines up with the titles above. In the other
+ * fields it starts just past the cursor, which would cross its first letter. */
+#coveIsland .cove-reminder-field StLabel.hint-text { color: rgba(232, 238, 240, 0.45); margin-left: 0; padding-left: 0; }
+#coveIsland .cove-entry StLabel.hint-text, #coveIsland .cove-voice-entry StLabel.hint-text { margin-left: 6px; padding-left: 0; }
+/* The Calendar's on the events' titles below it, as the Reminders' field is. */
+#coveIsland .cove-cal-add StLabel.hint-text { margin-left: 0; }
+
+/* ── Calendar ─────────────────────────────────────────── */
+
+/* The month, as a calendar widget shows it. */
+.cove-cal-month { width: 196px; spacing: 2px; }
+.cove-cal-month-header { spacing: 8px; padding-bottom: 2px; }
+.cove-cal-month-title { padding: 1px 4px; border-radius: 6px; }
+.cove-cal-month-title:hover { background-color: rgba(232, 238, 240, 0.06); }
+.cove-cal-month-title-box { spacing: 5px; }
+/* No letter-spacing: St rounds it to whole pixels (none at 100%, 1px at 200%), and Pango then cut the
+ * name at the width St measured for it ("OCTOB…"). */
+.cove-cal-month-name { font-size: 12px; font-weight: 700; color: #e5766b; }
+.cove-cal-year { font-size: 12px; font-weight: 600; color: rgba(232, 238, 240, 0.5); }
+.cove-cal-arrow { padding: 4px; color: rgba(232, 238, 240, 0.75); }
+
+.cove-cal-weekdays { padding-bottom: 1px; }
+.cove-cal-weekday {
+  width: 28px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  color: rgba(232, 238, 240, 0.55);
+}
+.cove-cal-weekday.weekend { color: rgba(232, 238, 240, 0.5); }
+
+.cove-cal-cell { width: 28px; }
+
+.cove-cal-day {
+  width: 19px;
+  height: 19px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e8eef0;
+  transition-duration: 120ms;
+}
+
+.cove-cal-day:hover { background-color: rgba(232, 238, 240, 0.12); }
+.cove-cal-day:focus { background-color: rgba(232, 238, 240, 0.1); color: #e8eef0; }
+.cove-cal-day.weekend { color: rgba(232, 238, 240, 0.55); }
+.cove-cal-day.selected { background-color: rgba(232, 238, 240, 0.22); }
+.cove-cal-day.current-day { color: #ea8a80; font-weight: 700; }
+.cove-cal-day.today { background-color: #e5766b; font-weight: 700; }
+.cove-cal-day.today:hover { background-color: #e8807a; }
+/* Six weeks in a month have 17 px rows: smaller days, still round. */
+.cove-cal-six-weeks .cove-cal-day { width: 17px; height: 17px; border-radius: 9px; }
+/* A taller page (Settings → Size: Large): larger days, as many weeks in its rows. */
+.cove-cal-tall .cove-cal-day { width: 24px; height: 24px; border-radius: 12px; font-size: 13px; }
+.cove-cal-tall.cove-cal-six-weeks .cove-cal-day { width: 22px; height: 22px; border-radius: 11px; font-size: 12px; }
+
+/* A day with events: a dot inside its circle, at the bottom, under the number; white on today's red. */
+.cove-cal-dot {
+  width: 3px;
+  height: 3px;
+  margin-bottom: 1px;
+  border-radius: 2px;
+  background-color: rgba(232, 238, 240, 0.55);
+}
+.cove-cal-day.today .cove-cal-dot { background-color: #e8eef0; }
+
+/* The day's events. */
+.cove-cal-agenda { spacing: 5px; }
+.cove-cal-day-header { spacing: 8px; }
+.cove-cal-day-name { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; }
+
+.cove-cal-today {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #e8eef0;
+  background-color: #1a2126;
+}
+
+.cove-cal-today:hover { background-color: #242c32; }
+
+/* Its + over the rows' dots and icons, its text where their titles start (.cove-cal-event-dot). */
+/* 30 px however its text measures, its text centred in it (as the Shelf's search field). */
+.cove-cal-add { height: 30px; min-height: 0; padding: 0 12px 0 11px; font-size: 13px; }
+.cove-cal-controls { spacing: 8px; }
+.cove-cal-form { spacing: 4px; }
+.cove-cal-action {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(232, 238, 240, 0.88);
+  background-color: rgba(232, 238, 240, 0.09);
+}
+.cove-cal-action-content { spacing: 5px; }
+.cove-cal-action:hover, .cove-cal-action:focus, .cove-cal-action:checked {
+  background-color: rgba(232, 238, 240, 0.18);
+}
+.cove-cal-primary {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background-color: #2e8f76;
+  color: #e8eef0;
+}
+.cove-cal-primary:hover, .cove-cal-primary:focus { background-color: #36a488; }
+.cove-cal-field { spacing: 4px; }
+.cove-cal-field-label { font-size: 11px; color: rgba(232, 238, 240, 0.72); }
+/* A field's label over it starts where its text does (the field's 10 px inset). */
+.cove-cal-field .cove-cal-field-label { padding-left: 10px; }
+/* The buttons beside the fields (Time, Add, All day, Cancel, Save) as tall as them and the add field. */
+.cove-cal-controls .cove-cal-action { height: 30px; padding: 0 8px; }
+.cove-cal-time-editor {
+  spacing: 4px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background-color: rgba(232, 238, 240, 0.05);
+}
+.cove-cal-form-entry, .cove-cal-time-entry { height: 30px; min-height: 0; padding: 0 10px; font-size: 12px; }
+/* The edit form's Starts and Ends, as wide as each other, room for "Optional". */
+.cove-cal-form-time { width: 66px; }
+.cove-cal-time-entry { width: 62px; font-weight: 600; font-feature-settings: "tnum"; }
+.cove-cal-time-error { font-size: 11px; color: #efa69e; }
+/* Where a new event goes, inside the field: the calendar's colour, its name and a chevron. */
+/* The end of the add field: when the line takes place, then the calendar chip. */
+.cove-cal-field-end { spacing: 8px; }
+.cove-cal-preview { font-size: 12px; font-weight: 500; color: rgba(232, 238, 240, 0.55); font-feature-settings: "tnum"; }
+.cove-cal-target { spacing: 5px; padding: 2px 7px 2px 6px; border-radius: 999px; background-color: rgba(232, 238, 240, 0.08); }
+.cove-cal-target:hover, .cove-cal-target:checked { background-color: rgba(232, 238, 240, 0.16); }
+.cove-cal-target-dot { width: 7px; height: 7px; border-radius: 4px; }
+.cove-cal-target-name { font-size: 11px; font-weight: 600; color: rgba(232, 238, 240, 0.8); max-width: 96px; }
+.cove-cal-target-arrow { color: rgba(232, 238, 240, 0.55); }
+/* The calendars to pick from, a row each: colour, name, its account in grey, a tick. */
+.cove-cal-target-row { border-radius: 8px; padding: 5px 10px; }
+.cove-cal-target-row:hover { background-color: rgba(232, 238, 240, 0.06); }
+.cove-cal-target-row-box { spacing: 8px; }
+.cove-cal-target-row-name { font-size: 13px; font-weight: 600; }
+.cove-cal-target-row-account { font-size: 12px; color: rgba(232, 238, 240, 0.46); max-width: 190px; }
+.cove-cal-target-tick { color: #e8eef0; }
+.cove-cal-scroll { -st-vfade-offset: 14px; }
+.cove-cal-events { spacing: 3px; padding-bottom: 2px; }
+
+/* An event: its calendar's colour as a dot (set in
+ * calendar.js), on a row like the world clocks'. */
+.cove-cal-event {
+  spacing: 8px;
+  padding: 0 8px 0 10px;
+  min-height: 26px;
+  border-radius: 7px;
+  background-color: rgba(232, 238, 240, 0.07);
+}
+
+/* In a 16 px slot, as the world clocks' icons, so every row's title starts at the same place. */
+.cove-cal-event-dot, .cove-cal-target-row .cove-cal-target-dot { width: 7px; height: 7px; border-radius: 4px; margin: 0 5px 0 4px; }
+/* Kept in Cove until its calendar is in reach: a ring of that one's colour. */
+.cove-cal-event-dot.waiting { width: 4px; height: 4px; border: 1.5px solid transparent; background-color: transparent; }
+.cove-cal-event-title { font-size: 13px; font-weight: 600; }
+.cove-cal-event-time { font-size: 11px; font-weight: 500; color: rgba(232, 238, 240, 0.65); }
+/* World clocks, in place of the events: as their rows, untinted. */
+.cove-cal-world-toggle { padding: 4px; border-radius: 999px; transition-duration: 120ms; }
+.cove-cal-world-toggle:hover { background-color: rgba(232, 238, 240, 0.1); }
+.cove-cal-world-toggle:checked { background-color: rgba(232, 238, 240, 0.18); }
+.cove-cal-world-row {
+  spacing: 8px;
+  padding: 0 10px;
+  min-height: 26px;
+  border-radius: 7px;
+  background-color: rgba(232, 238, 240, 0.07);
+}
+.cove-cal-world-icon { icon-size: 16px; color: rgba(232, 238, 240, 0.9); }
+.cove-cal-world-city { font-size: 13px; font-weight: 600; }
+.cove-cal-world-meta { font-size: 11px; font-weight: 500; color: rgba(232, 238, 240, 0.55); }
+.cove-cal-world-time { font-size: 13px; font-weight: 600; font-feature-settings: "tnum"; }
+.cove-cal-world-strip {
+  padding: 3px 2px 0 2px;
+  border-top: 1px solid rgba(232, 238, 240, 0.1);
+  transition-duration: 120ms;
+}
+.cove-cal-world-strip:hover .cove-cal-world-chip-city { color: rgba(232, 238, 240, 0.8); }
+.cove-cal-world-strip-box { spacing: 14px; }
+.cove-cal-world-chip { spacing: 5px; }
+.cove-cal-world-chip-city { font-size: 11px; font-weight: 500; color: rgba(232, 238, 240, 0.55); }
+.cove-cal-world-chip-time { font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; }
+.cove-cal-empty { font-size: 13px; font-weight: 600; color: rgba(232, 238, 240, 0.55); }
+.cove-cal-accounts { font-size: 12px; color: rgba(10, 132, 255, 1); padding: 4px 8px; border-radius: 8px; }
+.cove-cal-accounts:hover { background-color: rgba(232, 238, 240, 0.08); }
+.cove-cal-accounts:focus { color: #e8eef0; }
+
+/* ── Notifications ────────────────────────────────────── */
+
+/* As the rows' insides: the heading over their icons, Clear over their times. */
+/* On the page's own edges, as every page's title and its last button (under the header's gear). */
+.cove-notifications-bar { spacing: 8px; padding: 0 0 6px 0; }
+.cove-notifications-heading { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; }
+.cove-notifications-clear { font-size: 12px; font-weight: 600; padding: 5px 12px; }
+.cove-dnd-toggle:checked { color: #e8eef0; background-color: #7fb4d6; }
+.cove-dnd-toggle:checked:hover { background-color: #93c1de; }
+.cove-notifications-dnd-note { spacing: 6px; padding: 0 0 8px 0; }
+.cove-notifications-dnd-text { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+/* Room under the last card as a margin of its own: the list clips to its content box, so a padding there would
+ * leave the bottom fade over empty space and the cards cut hard above it (#94). */
+.cove-notification-list { spacing: 6px; }
+.cove-notification-row:last-child { margin-bottom: 8px; }
+
+/* A card each, apart from the next: the app's icon, who in white and what in grey under it, then when;
+ * its buttons under them. */
+.cove-notification-row {
+  border-radius: 12px;
+  background-color: rgba(232, 238, 240, 0.05);
+  transition-duration: 120ms;
+}
+
+.cove-notification-row:hover { background-color: rgba(232, 238, 240, 0.09); }
+.cove-notification { spacing: 10px; padding: 8px 10px; }
+.cove-notification-texts { spacing: 2px; }
+.cove-notification-title { font-size: 13px; font-weight: 600; }
+.cove-notification-body { font-size: 13px; color: rgba(232, 238, 240, 0.55); }
+.cove-notification-tools { spacing: 6px; }
+/* A notification's buttons, under its line, from where the title starts. */
+.cove-notification-actions { padding-top: 6px; }
+.cove-notification-action { font-size: 11px; padding: 3px 10px; }
+.cove-notification-dismiss { padding: 4px; border-radius: 999px; color: rgba(232, 238, 240, 0.7); background-color: #242c32; }
+
+/* A system notification's symbolic icon, on a tile the size of an app icon. */
+.cove-notification-glyph {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background-color: #1a2126;
+  color: #e8eef0;
+}
+.cove-notification-time { font-size: 12px; color: rgba(232, 238, 240, 0.46); padding-left: 8px; }
+
+.cove-dnd-moon { color: rgba(232, 238, 240, 0.85); }
+
+/* ── Shelf ────────────────────────────────────────────── */
+
+/* Shelf: tabs, filters and search in one bar, cards below */
+
+.cove-shelf-bar { spacing: 8px; }
+.cove-shelf-controls { spacing: 8px; }
+
+/* A segmented control: the chosen segment is a raised pill,
+ * lit from above with a soft shadow beneath (no outline). */
+.cove-segmented {
+  padding: 3px;
+  spacing: 2px;
+  border-radius: 999px;
+  background-color: #12181c;
+}
+
+.cove-segment {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: rgba(232, 238, 240, 0.6);
+  transition-duration: 120ms;
+}
+
+.cove-segment:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.05); }
+.cove-segment:checked {
+  color: #e8eef0;
+  background-gradient-direction: vertical;
+  background-gradient-start: #34404a;
+  background-gradient-end: #242c32;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+/* Icons in segments as tall as the text ones (13 + 5 + 5 = 23): the filters and the tabs line up at 29. */
+.cove-segmented-icons .cove-segment { padding: 5px 7px; }
+
+/* As tall as the tabs beside it (3 + 23 + 3), however its text measures: the row never grows as it opens. */
+.cove-shelf-field { height: 29px; min-height: 0; padding: 0 12px; font-size: 12px; }
+.cove-shelf-field-icon { padding-right: 6px; }
+.cove-shelf-confirm { padding: 5px 12px; }
+.cove-shelf-hint { font-size: 12px; color: rgba(232, 238, 240, 0.55); transition-duration: 180ms; }
+/* While a file is on its way in. */
+.cove-shelf-hint.active { color: #e8eef0; font-weight: 600; }
+
+.cove-clips-scroll { -st-hfade-offset: 18px; }
+.cove-clips { spacing: 8px; }
+
+.cove-clip {
+  width: 136px;
+  /* 107 with its border, as the row has always given it: its own height, so a taller page never stretches it
+   * (its picture is made for it, #24). */
+  height: 103px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background-color: #12181c;
+  color: #e8eef0;
+}
+
+/* Large (Settings → Size): as tall as its taller page leaves the row (166 with its border), as Standard's is, and as
+ * wide as three whole and the start of a fourth under the fade fill its wider island, as on Standard. coved makes its
+ * pictures for it (LARGE_PICTURE in clipRules.js). */
+.cove-page.cove-large .cove-clip { width: 166px; height: 162px; }
+
+.cove-clip:hover { background-color: #161c20; }
+/* The keyboard's choice, for Enter to paste. */
+.cove-clip:selected { border-color: #e8eef0; }
+
+.cove-clip-header { padding: 7px 9px; spacing: 5px; }
+.cove-clip-age { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+.cove-clip-body { padding: 28px 10px 8px 10px; spacing: 2px; }
+.cove-clip-text { font-size: 12px; }
+.cove-clip-code { font-family: monospace; font-size: 12px; }
+.cove-clip-host { font-size: 13px; font-weight: 700; }
+.cove-clip-url { font-size: 12px; color: rgba(232, 238, 240, 0.55); }
+.cove-clip-file-name { font-size: 12px; font-weight: 600; padding-top: 4px; }
+.cove-clip-subtle { font-size: 12px; color: rgba(232, 238, 240, 0.5); }
+
+/* Images fill the card; header and size sit on dark pills over them. */
+.cove-clip-thumb { border-radius: 12px; background-size: cover; background-color: #1a2126; }
+.cove-clip-image .cove-clip-header {
+  margin: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.cove-clip-badge { margin: 5px; padding: 2px 6px; border-radius: 999px; background-color: rgba(0, 0, 0, 0.6); }
+.cove-clip-badge-label { font-size: 11px; font-weight: 600; }
+
+.cove-clip-actions { padding: 5px; spacing: 4px; }
+.cove-clip-action { padding: 4px; background-color: #242c32; }
+.cove-clip-action:hover { background-color: #34404a; }
+
+.cove-clip-feedback { border-radius: 12px; background-color: rgba(28, 28, 30, 0.95); }
+.cove-clip-feedback-label { font-size: 12px; font-weight: 700; padding-top: 4px; }
+
+/* Files tab. The shelf helper's window draws this tab when installed; its
+ * style.css mirrors these sizes and colours so the two look the same. */
+
+/* While a file is on its way, a dashed outline (drawn in files.js) marks it as one rounded area. */
+.cove-shelf-files { border-radius: 16px; }
+
+/* In 1 px at the sides, as the helper's row inside its drop area's 1 px border (crates/cove-shelf/src/style.css): the
+ * window's tiles land on these exactly. */
+.cove-shelf-tiles { spacing: 6px; padding: 0 1px; }
+
+.cove-shelf-tile {
+  padding: 6px 0;
+  border-radius: 14px;
+  color: #e8eef0;
+  transition-duration: 120ms;
+}
+
+.cove-shelf-tile:hover { background-color: #12181c; }
+.cove-shelf-tile:focus { background-color: rgba(232, 238, 240, 0.1); }
+.cove-shelf-tile-box { spacing: 4px; }
+/* Two lines high, a shorter name in the middle, as the drag-and-drop helper's (crates/cove-shelf). */
+.cove-shelf-name { font-size: 12px; text-align: center; }
+.cove-shelf-name-lines { font-size: 12px; height: 2.5em; }
+
+.cove-shelf-preview { border-radius: 12px; }
+.cove-shelf-preview.thumbnail { background-color: #1a2126; background-size: cover; }
+/* A document's page, whole on a clear square, as in Files. */
+.cove-shelf-preview.thumbnail.whole { background-color: transparent; border-radius: 0; }
+
+.cove-shelf-copied { border-radius: 12px; background-color: rgba(0, 0, 0, 0.6); }
+
+/* Always there, so a file can always be taken off the shelf. */
+.cove-shelf-remove {
+  padding: 0;
+  border-radius: 9px;
+  color: #e8eef0;
+  background-color: #242c32;
+}
+
+.cove-shelf-remove:hover { background-color: #4c5a64; }
+
+/* ── Shelf: sharing with a phone ─────────────────────── */
+
+.cove-shelf-column { spacing: 8px; }
+.cove-shelf-phone { padding: 5px 12px 5px 10px; }
+.cove-shelf-phone-box { spacing: 5px; }
+/* The Phone tab: one column from the top, every block 6 px under the one before (its own bottom padding). */
+.cove-phone { spacing: 0; }
+.cove-phone-title { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; padding-bottom: 6px; }
+.cove-phone-steps { spacing: 2px; padding-bottom: 6px; }
+.cove-phone-step { spacing: 8px; }
+.cove-phone-step-number { width: 16px; height: 16px; border-radius: 8px; background-color: rgba(232, 238, 240, 0.14); }
+/* A pixel over the digit: the font's line keeps room below it that digits never use. */
+.cove-phone-step-digit { font-size: 10px; font-weight: 700; font-feature-settings: "tnum"; padding-top: 1px; }
+.cove-phone-step-text { font-size: 12px; color: rgba(232, 238, 240, 0.82); }
+.cove-phone-warning { color: #e6b65c; }
+.cove-phone-hint,
+.cove-phone-copy-text { font-size: 12px; color: rgba(232, 238, 240, 0.55); }
+.cove-phone-rows { spacing: 0; }
+.cove-phone-row { padding-bottom: 6px; }
+.cove-phone-status { spacing: 8px; }
+.cove-phone-dot { width: 7px; height: 7px; border-radius: 4px; background-color: rgba(232, 238, 240, 0.35); }
+.cove-phone-dot.on { background-color: #7ccb8a; }
+.cove-phone-status-text { font-size: 12px; font-weight: 600; }
+.cove-phone-leaving .cove-phone-status-text,
+.cove-phone-away .cove-phone-status-text { font-weight: 400; color: rgba(232, 238, 240, 0.55); }
+.cove-phone-ask { spacing: 8px; }
+.cove-phone-note { spacing: 6px; color: #e6b65c; padding-bottom: 6px; }
+.cove-phone-note-icon { padding-top: 1px; }
+.cove-phone-note-text { font-size: 12px; color: #e6b65c; }
+.cove-phone-copy { spacing: 8px; }
+.cove-phone-code-text { font-size: 13px; font-weight: 700; font-feature-settings: "tnum"; }
+.cove-phone-remove { padding: 4px; border-radius: 999px; background-color: #1a2126; }
+.cove-phone-remove:hover { background-color: #242c32; }
+#coveIsland.cove-translucent .cove-phone-remove { background-color: rgba(232, 238, 240, 0.14); }
+#coveIsland.cove-translucent .cove-phone-remove:hover { background-color: rgba(232, 238, 240, 0.22); }
+#coveIsland.cove-translucent .cove-phone-hint,
+#coveIsland.cove-translucent .cove-phone-copy-text,
+#coveIsland.cove-translucent .cove-phone-leaving .cove-phone-status-text,
+#coveIsland.cove-translucent .cove-phone-away .cove-phone-status-text { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-phone-step-text { color: rgba(232, 238, 240, 0.9); }
+#coveIsland.cove-translucent .cove-phone-step-number { background-color: rgba(232, 238, 240, 0.2); }
+/* Signal colours a quarter towards white on glass. */
+#coveIsland.cove-translucent .cove-phone-dot.on { background-color: rgb(100, 220, 130); }
+#coveIsland.cove-translucent .cove-phone-note,
+#coveIsland.cove-translucent .cove-phone-note-text,
+#coveIsland.cove-translucent .cove-phone-warning { color: rgb(255, 183, 71); }
+
+/* ── Usage ────────────────────────────────────────────── */
+
+/* One provider at a time (usage.js): its mark, name and plan, then a line and a bar per limit;
+ * dots on the right move between providers, as in a widget stack. */
+.cove-usage-content { spacing: 14px; padding: 0 0 4px 0; }
+.cove-usage-head { spacing: 8px; }
+.cove-usage-mark { width: 10px; height: 10px; border-radius: 5px; }
+.cove-usage-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+.cove-usage-plan {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  color: rgba(232, 238, 240, 0.7);
+  background-color: rgba(232, 238, 240, 0.1);
+}
+.cove-usage-stamp { font-size: 11px; color: rgba(232, 238, 240, 0.55); }
+.cove-usage-stamp.warning, .cove-usage-empty.warning { color: rgba(232, 238, 240, 0.8); }
+.cove-usage-limits { spacing: 11px; }
+.cove-usage-limit { spacing: 5px; }
+.cove-usage-line { spacing: 10px; }
+.cove-usage-window { font-size: 13px; font-weight: 600; color: rgba(232, 238, 240, 0.9); }
+.cove-usage-reset { font-size: 11px; color: rgba(232, 238, 240, 0.55); }
+.cove-usage-percent { font-size: 13px; font-weight: 700; min-width: 40px; text-align: right; }
+.cove-usage-percent.critical { color: #e5766b; }
+.cove-usage-track { height: 5px; border-radius: 3px; background-color: rgba(232, 238, 240, 0.1); }
+.cove-usage-fill { height: 5px; border-radius: 3px; }
+.cove-usage-fill.critical { background-color: #e5766b; }
+.cove-usage-empty { font-size: 12px; color: rgba(232, 238, 240, 0.55); }
+
+/* Every provider on the page at once: a line each, its limits side by side; or a column each, its limits below. */
+.cove-usage-name.small { font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.cove-usage-plan-plain { font-size: 11px; color: rgba(232, 238, 240, 0.55); }
+.cove-usage-window.small, .cove-usage-percent.small { font-size: 12px; }
+.cove-usage-percent.small { min-width: 0; }
+.cove-usage-rows { spacing: 18px; padding: 0 0 4px 0; }
+.cove-usage-rows.roomy { spacing: 22px; }
+.cove-usage-row { spacing: 16px; }
+.cove-usage-who { spacing: 8px; }
+.cove-usage-meters { spacing: 18px; }
+.cove-usage-columns { spacing: 28px; padding: 14px 0 0 0; }
+.cove-usage-column { spacing: 12px; }
+.cove-usage-limits.compact { spacing: 9px; }
+
+.cove-usage-dots { spacing: 6px; padding-left: 14px; }
+.cove-usage-dot { width: 6px; height: 6px; border-radius: 3px; background-color: rgba(232, 238, 240, 0.22); transition-duration: 200ms; }
+.cove-usage-dot:hover { background-color: rgba(232, 238, 240, 0.45); }
+.cove-usage-dot.shown { height: 16px; background-color: #e8eef0; }
+
+/* Apps: time in each application, today or over the last seven days */
+
+/* On the page's edges, as the rows below: the heading over their icons, the periods over their times. */
+.cove-apps-bar { spacing: 10px; padding: 0 0 6px 0; }
+.cove-apps-heading { font-size: 13px; font-weight: 600; color: rgba(232, 238, 240, 0.6); }
+.cove-apps-total { font-size: 11px; color: rgba(232, 238, 240, 0.46); }
+.cove-apps-scroll { padding: 2px 0 6px 0; -st-vfade-offset: 16px; }
+.cove-apps-list { spacing: 8px; }
+.cove-apps-row { spacing: 10px; }
+.cove-apps-name { font-size: 13px; color: rgba(232, 238, 240, 0.92); }
+.cove-apps-track { width: 120px; height: 4px; border-radius: 2px; background-color: rgba(232, 238, 240, 0.1); }
+.cove-apps-fill { height: 4px; border-radius: 2px; background-color: rgba(232, 238, 240, 0.8); }
+.cove-apps-time { font-size: 12px; color: rgba(232, 238, 240, 0.6); min-width: 44px; text-align: right; }
+
+/* ── System ───────────────────────────────────────────── */
+
+/* Four steady lines (system.js): a name, a meter and a value — the figure itself in white, any quieter detail
+ * (an amount, a temperature) dimmer beside it. Network instead has a graph (download filled, upload a dimmer
+ * line, both scaled to the busiest recent sample) and its two rates. The list stays at the page's top; the
+ * note shows when no metric is selected. */
+.cove-system-list { spacing: 6px; }
+.cove-system-row { height: 30px; spacing: 10px; }
+.cove-system-name { min-width: 70px; font-size: 13px; font-weight: 600; color: rgba(232, 238, 240, 0.9); }
+.cove-system-track { height: 5px; border-radius: 3px; background-color: rgba(232, 238, 240, 0.1); }
+.cove-system-fill { height: 5px; border-radius: 3px; background-color: rgba(232, 238, 240, 0.8); }
+.cove-system-fill.warm { background-color: #e8cf6a; }
+.cove-system-fill.hot { background-color: #e5766b; }
+.cove-system-values { min-width: 142px; spacing: 12px; }
+.cove-system-value { font-size: 13px; font-weight: 600; color: #e8eef0; text-align: right; font-feature-settings: "tnum"; }
+.cove-system-value.unavailable { color: rgba(232, 238, 240, 0.55); font-weight: 500; }
+.cove-system-detail { font-size: 12px; font-weight: 500; color: rgba(232, 238, 240, 0.55); font-feature-settings: "tnum"; }
+.cove-system-detail.warm { color: #e8cf6a; }
+.cove-system-detail.hot { color: #e5766b; }
+.cove-system-graph { height: 24px; }
+.cove-system-net-value { spacing: 11px; }
+.cove-system-net-pair { spacing: 3px; }
+.cove-system-arrow { font-size: 12px; font-weight: 600; color: rgba(232, 238, 240, 0.55); }
+.cove-system-rate { min-width: 64px; font-size: 13px; font-weight: 600; color: #e8eef0; text-align: left; font-feature-settings: "tnum"; }
+.cove-system-rate.unavailable { color: rgba(232, 238, 240, 0.55); font-weight: 500; }
+.cove-system-scroll { -st-vfade-offset: 16px; }
+.cove-system-empty { spacing: 4px; padding: 0 12px; }
+.cove-system-empty-title { font-size: 14px; font-weight: 600; color: rgba(232, 238, 240, 0.85); }
+.cove-system-empty-hint { font-size: 12px; color: rgba(232, 238, 240, 0.55); }
+
+#coveIsland.cove-translucent .cove-system-empty-title { color: rgba(232, 238, 240, 0.92); }
+#coveIsland.cove-translucent .cove-system-value.unavailable,
+#coveIsland.cove-translucent .cove-system-rate.unavailable,
+#coveIsland.cove-translucent .cove-system-detail,
+#coveIsland.cove-translucent .cove-system-arrow,
+#coveIsland.cove-translucent .cove-system-empty-hint { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-system-detail.warm { color: #e8cf6a; }
+#coveIsland.cove-translucent .cove-system-detail.hot { color: #e5766b; }
+#coveIsland.cove-translucent .cove-system-track { background-color: rgba(232, 238, 240, 0.16); }
+
+/* ── Devices ──────────────────────────────────────────── */
+
+/* A card per connected device, every one alike, a shade lighter than the island: the device's icon in white on a
+ * grey tile, its name in white and "Connected" in grey under it (a green dot first; "Low battery" in red), then its
+ * battery on its side, filled from the left to the level in green, and the level, right-aligned in a fixed width so
+ * the batteries line up; both red when low. The battery and the level keep their width, the name gives way. 52 px
+ * tall, the tile 10 px from the card's edge (its 8 px corners within the card's 12); three rows to the page take
+ * 42 px, a touch denser (`cove-devices-dense`). How the cards sit is devices.js's. */
+.cove-device-card { spacing: 12px; padding: 0 14px 0 10px; border-radius: 12px; background-color: rgba(232, 238, 240, 0.07); }
+.cove-device-tile { width: 32px; height: 32px; border-radius: 8px; background-color: rgba(232, 238, 240, 0.14); }
+.cove-device-icon { icon-size: 16px; color: #e8eef0; }
+.cove-device-texts { spacing: 2px; }
+.cove-device-name { font-size: 14px; font-weight: 600; color: #e8eef0; }
+.cove-device-status { spacing: 6px; font-size: 12px; }
+.cove-device-dot { width: 6px; height: 6px; border-radius: 3px; background-color: #7ccb8a; }
+.cove-device-connected, .cove-device-none { color: rgba(232, 238, 240, 0.55); }
+.cove-device-none { font-size: 12px; }
+.cove-device-power { spacing: 8px; }
+.cove-device-battery { spacing: 1px; }
+.cove-device-battery-body {
+  width: 22px;
+  height: 11px;
+  padding: 1px;
+  border: 1px solid rgba(232, 238, 240, 0.45);
+  border-radius: 4px;
+}
+.cove-device-battery-fill { border-radius: 2px; background-color: #7ccb8a; }
+.cove-device-battery-nub { width: 2px; height: 4px; border-radius: 0 1px 1px 0; background-color: rgba(232, 238, 240, 0.45); }
+.cove-device-level { min-width: 34px; font-size: 13px; font-weight: 600; color: #e8eef0; text-align: right; font-feature-settings: "tnum"; }
+.cove-device-card.low .cove-device-battery-fill,
+.cove-device-card.low .cove-device-dot { background-color: #e5766b; }
+.cove-device-card.low .cove-device-level,
+.cove-device-card.low .cove-device-connected { color: #e5766b; }
+
+/* Three rows to the page: 42 px cards, the tile 7 px from the edge. */
+.cove-devices-dense .cove-device-card { spacing: 10px; padding: 0 12px 0 7px; }
+.cove-devices-dense .cove-device-tile { width: 28px; height: 28px; border-radius: 7px; }
+.cove-devices-dense .cove-device-icon { icon-size: 14px; }
+.cove-devices-dense .cove-device-texts { spacing: 0; }
+.cove-devices-dense .cove-device-name { font-size: 13px; }
+.cove-devices-dense .cove-device-status, .cove-devices-dense .cove-device-none { font-size: 11px; }
+.cove-devices-dense .cove-device-level { min-width: 32px; font-size: 12px; }
+.cove-devices-scroll { -st-vfade-offset: 16px; }
+
+/* ── Home ─────────────────────────────────────────────── */
+
+/* A card per page with a tab, in the tabs' order (homeRules.js sizes and places them): one step lighter than the
+ * island, the device cards' tone, its 12 px corners concentric with the island's 32 at 20 px in, 10 px inside. Each
+ * but Music and Timer starts with its caption, the page's icon and name, dim, on a 24 px line whose text sits on the
+ * same baseline in every card (the music card's artist too); under it, the page at a glance. */
+.cove-home-card { padding: 10px; border-radius: 12px; background-color: #12181c; transition-duration: 150ms; }
+.cove-home-card:hover { background-color: #161c20; }
+.cove-home-card:focus { background-color: #1a2126; }
+.cove-home-card-music { padding: 0; }
+.cove-home-content { spacing: 6px; }
+.cove-home-caption { height: 24px; spacing: 6px; }
+.cove-home-caption-icon { margin-top: 1px; }
+.cove-home-caption-label { font-size: 12px; font-weight: 600; color: rgba(232, 238, 240, 0.68); }
+/* What waits: unseen notifications on a red pill, open reminders in the Reminders page's orange. */
+.cove-home-count { font-size: 12px; font-weight: 700; font-feature-settings: "tnum"; }
+.cove-home-count-news { padding: 0 6px; border-radius: 99px; color: #e8eef0; background-color: #e5766b; }
+.cove-home-count-reminders { color: #e6b65c; }
+.cove-home-quiet-box { spacing: 6px; }
+.cove-home-quiet { font-size: 12px; color: rgba(232, 238, 240, 0.55); }
+.cove-home-rows { spacing: 6px; }
+.cove-home-row-title { font-size: 12px; font-weight: 600; color: #e8eef0; }
+.cove-home-row-detail { font-size: 11px; color: rgba(232, 238, 240, 0.55); }
+.cove-home-row-figure { font-size: 12px; font-weight: 600; color: rgba(232, 238, 240, 0.75); font-feature-settings: "tnum"; }
+.cove-home-row-figure.critical { color: #e5766b; }
+.cove-home-figure { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: #e8eef0; font-feature-settings: "tnum"; }
+.cove-home-more { padding-top: 2px; font-size: 11px; color: rgba(232, 238, 240, 0.55); }
+
+/* Music: a cover large enough fills the card (cropped to fill) under a thin, even shade, so its colours show and its
+ * words, times and buttons, each with a soft shadow of its own, read on a bright cover. */
+.cove-home-music { border-radius: 12px; }
+.cove-home-music-shade { border-radius: 12px; background-color: rgba(0, 0, 0, 0.2); }
+.cove-home-music.cover .cove-home-music-artist, .cove-home-music.cover .cove-home-music-album,
+.cove-home-music.cover .cove-home-music-title, .cove-home-music.cover .cove-time {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.cove-home-music.cover .cove-home-music-transport StIcon { icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.cove-home-music .cove-time { color: rgba(232, 238, 240, 0.85); }
+.cove-home-music-player { padding: 10px 10px 8px 10px; }
+.cove-home-music-caption { height: 28px; spacing: 8px; }
+.cove-home-music-artist { font-size: 12px; font-weight: 600; color: #e8eef0; }
+.cove-home-music-album { font-size: 11px; color: rgba(232, 238, 240, 0.86); }
+.cove-home-music-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; color: #e8eef0; }
+.cove-home-music .cove-player-progress { padding-top: 2px; }
+.cove-home-music-transport { spacing: 16px; }
+.cove-home-music .cove-play { padding: 4px; }
+
+/* Timer: the ring (the time in its middle) over its buttons, each named under it; the stack centred in the card. */
+.cove-home-timer { spacing: 8px; }
+.cove-home-timer-time { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; font-feature-settings: "tnum"; }
+.cove-home-timer-controls { spacing: 20px; }
+.cove-home-timer-control { min-width: 40px; spacing: 3px; }
+.cove-home-timer-button { padding: 6px; }
+.cove-home-timer-label { font-size: 10px; font-weight: 500; color: rgba(232, 238, 240, 0.6); }
+
+.cove-home-card-calendar { padding: 10px 10px 7px; }
+.cove-home-card-calendar .cove-home-content { spacing: 0; }
+.cove-home-card-calendar .cove-home-caption { height: 20px; }
+.cove-home-month-title { spacing: 5px; }
+/* Its seven columns share the card's width alike (MonthGrid `fill`); 20 px each at least (22 on Large). */
+.cove-home-card-calendar .cove-cal-weekday, .cove-home-card-calendar .cove-cal-cell { width: 0; min-width: 20px; }
+.cove-page.cove-large .cove-home-card-calendar .cove-cal-weekday, .cove-page.cove-large .cove-home-card-calendar .cove-cal-cell { min-width: 22px; }
+.cove-page.cove-large .cove-home-card-calendar .cove-cal-weekdays { padding-bottom: 5px; }
+.cove-home-card-calendar .cove-cal-grid .cove-cal-dot { width: 2px; height: 2px; border-radius: 1px; }
+.cove-home-card-calendar .cove-cal-day { width: 18px; height: 18px; }
+.cove-home-card-calendar .cove-cal-six-weeks .cove-cal-day { width: 15px; height: 15px; font-size: 10px; }
+.cove-page.cove-large .cove-home-card-calendar .cove-cal-day { width: 22px; height: 22px; }
+
+/* Reminders keep the Reminders page's 18 px ring and orange tick. */
+.cove-home-reminder { min-height: 20px; spacing: 6px; }
+.cove-home-reminder .cove-reminder-check { margin-top: 1px; }
+.cove-home-news { spacing: 6px; }
+.cove-home-news-rows { spacing: 2px; }
+
+.cove-home-usage { spacing: 8px; }
+.cove-home-usage-limit { spacing: 4px; }
+.cove-home-usage-line { spacing: 6px; }
+.cove-home-usage .cove-usage-track, .cove-home-usage .cove-usage-fill { height: 4px; border-radius: 2px; }
+
+.cove-home-system { spacing: 10px; }
+.cove-home-system-meter { spacing: 5px; }
+.cove-home-apps { spacing: 2px; }
+.cove-home-app { spacing: 6px; }
+.cove-home-device { height: 20px; spacing: 6px; }
+
+/* Large: a taller caption line for the larger type, the picture strip as much taller. */
+.cove-page.cove-large .cove-home-caption { height: 27px; }
+.cove-page.cove-large .cove-home-music-caption { height: 32px; }
+.cove-page.cove-large .cove-home-reminder { min-height: 23px; }
+.cove-page.cove-large .cove-home-device { height: 23px; }
+.cove-page.cove-large .cove-home-timer { spacing: 10px; }
+.cove-page.cove-large .cove-home-timer-controls { spacing: 26px; }
+.cove-page.cove-large .cove-home-timer-control { min-width: 48px; spacing: 4px; }
+.cove-page.cove-large .cove-home-timer-button { padding: 8px; }
+.cove-page.cove-large .cove-home-rows { spacing: 10px; }
+.cove-page.cove-large .cove-home-usage { spacing: 14px; }
+.cove-page.cove-large .cove-home-usage-limit, .cove-page.cove-large .cove-home-system-meter { spacing: 7px; }
+
+/* Focused (from the keyboard), a button lights up: no ring around it. */
+.cove-pill:focus, .cove-pill-small:focus, .cove-notification-row:focus, .cove-output-button:focus,
+.cove-cal-today:focus, .cove-cal-month-title:focus, .cove-segment:focus, .cove-usage-dot:focus,
+.cove-recording-pill:focus {
+  color: #e8eef0;
+}
+
+/* Large type: begin (written by scripts/large-type.py, not by hand) */
+.cove-page.cove-large .cove-pill-small { font-size: 13.5px; }
+.cove-page.cove-large .cove-empty-title { font-size: 17px; }
+.cove-page.cove-large .cove-empty-hint { font-size: 13.5px; }
+.cove-page.cove-large .cove-entry { font-size: 14.5px; }
+.cove-page.cove-large .cove-track-title { font-size: 19px; }
+.cove-page.cove-large .cove-track-subtitle { font-size: 14.5px; }
+.cove-page.cove-large .cove-time { font-size: 13.5px; }
+.cove-page.cove-large .cove-volume-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-output-name { font-size: 14.5px; }
+.cove-page.cove-large .cove-output-detail { font-size: 13.5px; }
+.cove-page.cove-large .cove-side-title { font-size: 17px; }
+.cove-page.cove-large .cove-side-artist { font-size: 13.5px; }
+.cove-page.cove-large .cove-lyric-line { font-size: 20px; }
+.cove-page.cove-large .cove-lyric-line.plain { font-size: 15.5px; }
+.cove-page.cove-large .cove-lyrics-state-title { font-size: 15.5px; }
+.cove-page.cove-large .cove-lyrics-state-hint { font-size: 13.5px; }
+.cove-page.cove-large .cove-call-hint { font-size: 12.5px; }
+.cove-page.cove-large .cove-call-name { font-size: 19px; }
+.cove-page.cove-large .cove-call-kind { font-size: 14.5px; }
+.cove-page.cove-large .cove-call-duration { font-size: 14.5px; }
+.cove-page.cove-large .cove-call-control-label { font-size: 12.5px; }
+.cove-page.cove-large .cove-timer-time { font-size: 27px; }
+.cove-page.cove-large .cove-timer-phase { font-size: 13.5px; }
+.cove-page.cove-large .cove-stepper-name { font-size: 13.5px; }
+.cove-page.cove-large .cove-stepper-value { font-size: 17px; }
+.cove-page.cove-large .cove-start-pill-label { font-size: 15.5px; }
+.cove-page.cove-large .cove-timer-switch-name { font-size: 13.5px; }
+.cove-page.cove-large .cove-reminders-title { font-size: 15.5px; }
+.cove-page.cove-large .cove-reminders-count { font-size: 15.5px; }
+.cove-page.cove-large .cove-reminder-title { font-size: 14.5px; }
+.cove-page.cove-large .cove-reminder-limit { font-size: 12.5px; }
+.cove-page.cove-large .cove-reminders-empty { font-size: 14.5px; }
+#coveIsland .cove-page.cove-large .cove-reminder-field, #coveIsland .cove-page.cove-large .cove-reminder-field:focus { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-month-name { font-size: 13.5px; }
+.cove-page.cove-large .cove-cal-year { font-size: 13.5px; }
+.cove-page.cove-large .cove-cal-weekday { font-size: 11px; }
+.cove-page.cove-large .cove-cal-day { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-tall .cove-cal-day { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-tall.cove-cal-six-weeks .cove-cal-day { font-size: 13.5px; }
+.cove-page.cove-large .cove-cal-day-name { font-size: 15.5px; }
+.cove-page.cove-large .cove-cal-today { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-add { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-action { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-field-label { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-form-entry, .cove-page.cove-large .cove-cal-time-entry { font-size: 13.5px; }
+.cove-page.cove-large .cove-cal-time-error { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-preview { font-size: 13.5px; }
+.cove-page.cove-large .cove-cal-target-name { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-target-row-name { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-target-row-account { font-size: 13.5px; }
+.cove-page.cove-large .cove-cal-event-title { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-event-time { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-world-city { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-world-meta { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-world-time { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-world-chip-city { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-world-chip-time { font-size: 12.5px; }
+.cove-page.cove-large .cove-cal-empty { font-size: 14.5px; }
+.cove-page.cove-large .cove-cal-accounts { font-size: 13.5px; }
+.cove-page.cove-large .cove-notifications-heading { font-size: 15.5px; }
+.cove-page.cove-large .cove-notifications-clear { font-size: 13.5px; }
+.cove-page.cove-large .cove-notifications-dnd-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-notification-title { font-size: 14.5px; }
+.cove-page.cove-large .cove-notification-body { font-size: 14.5px; }
+.cove-page.cove-large .cove-notification-action { font-size: 12.5px; }
+.cove-page.cove-large .cove-notification-time { font-size: 13.5px; }
+.cove-page.cove-large .cove-segment { font-size: 13.5px; }
+.cove-page.cove-large .cove-shelf-field { font-size: 13.5px; }
+.cove-page.cove-large .cove-shelf-hint { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-age { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-code { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-host { font-size: 14.5px; }
+.cove-page.cove-large .cove-clip-url { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-file-name { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-subtle { font-size: 13.5px; }
+.cove-page.cove-large .cove-clip-badge-label { font-size: 12.5px; }
+.cove-page.cove-large .cove-clip-feedback-label { font-size: 13.5px; }
+.cove-page.cove-large .cove-shelf-name { font-size: 13.5px; }
+.cove-page.cove-large .cove-shelf-name-lines { font-size: 13.5px; }
+.cove-page.cove-large .cove-phone-title { font-size: 17px; }
+.cove-page.cove-large .cove-phone-step-digit { font-size: 11px; }
+.cove-page.cove-large .cove-phone-step-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-phone-hint, .cove-page.cove-large .cove-phone-copy-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-phone-status-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-phone-note-text { font-size: 13.5px; }
+.cove-page.cove-large .cove-phone-code-text { font-size: 14.5px; }
+.cove-page.cove-large .cove-usage-name { font-size: 17px; }
+.cove-page.cove-large .cove-usage-plan { font-size: 12.5px; }
+.cove-page.cove-large .cove-usage-stamp { font-size: 12.5px; }
+.cove-page.cove-large .cove-usage-window { font-size: 14.5px; }
+.cove-page.cove-large .cove-usage-reset { font-size: 12.5px; }
+.cove-page.cove-large .cove-usage-percent { font-size: 14.5px; }
+.cove-page.cove-large .cove-usage-empty { font-size: 13.5px; }
+.cove-page.cove-large .cove-usage-name.small { font-size: 14.5px; }
+.cove-page.cove-large .cove-usage-plan-plain { font-size: 12.5px; }
+.cove-page.cove-large .cove-usage-window.small, .cove-page.cove-large .cove-usage-percent.small { font-size: 13.5px; }
+.cove-page.cove-large .cove-apps-heading { font-size: 14.5px; }
+.cove-page.cove-large .cove-apps-total { font-size: 12.5px; }
+.cove-page.cove-large .cove-apps-name { font-size: 14.5px; }
+.cove-page.cove-large .cove-apps-time { font-size: 13.5px; }
+.cove-page.cove-large .cove-system-name { font-size: 14.5px; }
+.cove-page.cove-large .cove-system-value { font-size: 14.5px; }
+.cove-page.cove-large .cove-system-detail { font-size: 13.5px; }
+.cove-page.cove-large .cove-system-arrow { font-size: 13.5px; }
+.cove-page.cove-large .cove-system-rate { font-size: 14.5px; }
+.cove-page.cove-large .cove-system-empty-title { font-size: 15.5px; }
+.cove-page.cove-large .cove-system-empty-hint { font-size: 13.5px; }
+.cove-page.cove-large .cove-device-name { font-size: 15.5px; }
+.cove-page.cove-large .cove-device-status { font-size: 13.5px; }
+.cove-page.cove-large .cove-device-none { font-size: 13.5px; }
+.cove-page.cove-large .cove-device-level { font-size: 14.5px; }
+.cove-page.cove-large .cove-devices-dense .cove-device-name { font-size: 14.5px; }
+.cove-page.cove-large .cove-devices-dense .cove-device-status, .cove-page.cove-large .cove-devices-dense .cove-device-none { font-size: 12.5px; }
+.cove-page.cove-large .cove-devices-dense .cove-device-level { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-caption-label { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-count { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-quiet { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-row-title { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-row-detail { font-size: 12.5px; }
+.cove-page.cove-large .cove-home-row-figure { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-figure { font-size: 22.5px; }
+.cove-page.cove-large .cove-home-more { font-size: 12.5px; }
+.cove-page.cove-large .cove-home-music-artist { font-size: 13.5px; }
+.cove-page.cove-large .cove-home-music-album { font-size: 12.5px; }
+.cove-page.cove-large .cove-home-music-title { font-size: 18px; }
+.cove-page.cove-large .cove-home-timer-time { font-size: 19px; }
+.cove-page.cove-large .cove-home-timer-label { font-size: 11px; }
+.cove-page.cove-large .cove-home-card-calendar .cove-cal-six-weeks .cove-cal-day { font-size: 11px; }
+/* Large type: end */
+
+/* ── Glass theme ──────────────────────────────────────── */
+
+/* island-theme "glass" (theme.js, glass.js): a see-through island, all on it the same material. Greys
+ * a + 33% of the rest; rows 8% with a lit rim; buttons 14% lit along the top; wells 20% black; on is the accent. */
+
+/* Text, generated from the rules above (each grey, and the states of the same elements, in their order). */
+#coveIsland.cove-translucent .cove-button:focus { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-art-placeholder { color: rgba(232, 238, 240, 0.6); }
+#coveIsland.cove-translucent .cove-empty-icon { color: rgba(232, 238, 240, 0.56); }
+#coveIsland.cove-translucent .cove-empty-hint,
+#coveIsland.cove-translucent .cove-peek-subtitle,
+#coveIsland.cove-translucent .cove-voice-heard { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-voice-text-dim { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-voice-hint { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-voice-step-tick { color: rgba(232, 238, 240, 0.63); }
+#coveIsland.cove-translucent .cove-voice-step-text { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-voice-heard-button:hover .cove-voice-heard { color: rgba(232, 238, 240, 0.83); }
+#coveIsland.cove-translucent .cove-voice-earlier { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-voice-still { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-voice-undo-text { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-card-subtitle { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-card-output,
+#coveIsland.cove-translucent .cove-card-ghost .cove-card-key { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-card-denied { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-chat-title { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-chat-new { color: rgba(232, 238, 240, 0.83); }
+#coveIsland.cove-translucent .cove-chat-new:hover { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-chat-time { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-voice-action { color: rgba(232, 238, 240, 0.8); }
+#coveIsland.cove-translucent .cove-voice-action:hover { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-header-mic { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-header-mic:hover { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-header-settings { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-header-settings:hover { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-player-modes .cove-button { color: rgba(232, 238, 240, 0.83); }
+#coveIsland.cove-translucent .cove-track-subtitle { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-time { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-output-detail { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-lyrics-controls .cove-mode-toggle { color: rgba(232, 238, 240, 0.83); }
+#coveIsland.cove-translucent .cove-side-artist { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-lyrics-state-icon { color: rgba(232, 238, 240, 0.6); }
+#coveIsland.cove-translucent .cove-lyrics-state-hint { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-call-hint { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-call-kind { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-call-control-label { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-timer-phase,
+#coveIsland.cove-translucent .cove-stepper-name,
+#coveIsland.cove-translucent .cove-timer-switch-name { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-task-add-icon { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-task-remove { color: rgba(232, 238, 240, 0.8); }
+#coveIsland.cove-translucent .cove-reminder-title.done { color: rgba(232, 238, 240, 0.58); }
+#coveIsland.cove-translucent .cove-reminder-remove { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-reminder-remove:hover { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-reminders-empty { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-cal-year { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-cal-arrow { color: rgba(232, 238, 240, 0.83); }
+#coveIsland.cove-translucent .cove-cal-weekday { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-cal-weekday.weekend { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-cal-day.weekend,
+#coveIsland.cove-translucent .cove-cal-preview,
+#coveIsland.cove-translucent .cove-cal-target-arrow { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-cal-target-row-account { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-cal-event-time { color: rgba(232, 238, 240, 0.77); }
+#coveIsland.cove-translucent .cove-compact-date { color: rgba(232, 238, 240, 0.8); }
+#coveIsland.cove-translucent .cove-cal-world-meta,
+#coveIsland.cove-translucent .cove-cal-world-chip-city,
+#coveIsland.cove-translucent .cove-cal-empty { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-notifications-heading { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-notifications-dnd-text { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-notification-body { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-notification-dismiss { color: rgba(232, 238, 240, 0.8); }
+#coveIsland.cove-translucent .cove-notification-time { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-segment { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-segment:hover,
+#coveIsland.cove-translucent .cove-segment:checked { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-shelf-hint { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-shelf-hint.active { color: #e8eef0; }
+#coveIsland.cove-translucent .cove-clip-age { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-clip-url { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-clip-subtle { color: rgba(232, 238, 240, 0.67); }
+#coveIsland.cove-translucent .cove-usage-plan { color: rgba(232, 238, 240, 0.8); }
+#coveIsland.cove-translucent .cove-usage-stamp { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-usage-stamp.warning,
+#coveIsland.cove-translucent .cove-usage-empty.warning { color: rgba(232, 238, 240, 0.8); }
+#coveIsland.cove-translucent .cove-usage-reset,
+#coveIsland.cove-translucent .cove-usage-plan-plain,
+#coveIsland.cove-translucent .cove-usage-empty { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-apps-heading { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-apps-total { color: rgba(232, 238, 240, 0.64); }
+#coveIsland.cove-translucent .cove-apps-time { color: rgba(232, 238, 240, 0.73); }
+#coveIsland.cove-translucent .cove-device-card { background-color: rgba(232, 238, 240, 0.08); }
+#coveIsland.cove-translucent .cove-device-tile { background-color: rgba(232, 238, 240, 0.14); }
+#coveIsland.cove-translucent .cove-device-connected,
+#coveIsland.cove-translucent .cove-device-none { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-device-battery-body { border-color: rgba(232, 238, 240, 0.6); }
+#coveIsland.cove-translucent .cove-device-battery-nub { background-color: rgba(232, 238, 240, 0.6); }
+#coveIsland.cove-translucent .cove-device-dot,
+#coveIsland.cove-translucent .cove-device-battery-fill { background-color: #9ad6a5; }
+#coveIsland.cove-translucent .cove-device-card.low .cove-device-battery-fill,
+#coveIsland.cove-translucent .cove-device-card.low .cove-device-dot { background-color: #efa69e; }
+#coveIsland.cove-translucent .cove-device-card.low .cove-device-level,
+#coveIsland.cove-translucent .cove-device-card.low .cove-device-connected { color: #efa69e; }
+#coveIsland.cove-glass-dark .cove-device-card { background-color: rgba(232, 238, 240, 0.1); }
+/* Home's cards: a second, lighter layer of the same glass (no blur of their own), with a 1 px hairline inside. */
+#coveIsland.cove-translucent .cove-home-card { padding: 9px; border: 1px solid rgba(232, 238, 240, 0.1); background-color: rgba(232, 238, 240, 0.08); }
+#coveIsland.cove-translucent .cove-home-card:hover { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-translucent .cove-home-card-music { padding: 0; }
+/* Its words 10 px in, as on every card: 9 inside the hairline. */
+#coveIsland.cove-translucent .cove-home-music-player { padding: 9px 9px 7px 9px; }
+#coveIsland.cove-translucent .cove-home-card-calendar { padding: 9px 9px 6px; }
+#coveIsland.cove-translucent .cove-home-music .cove-time { color: rgba(232, 238, 240, 0.88); }
+#coveIsland.cove-glass-dark .cove-home-card { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-glass-dark .cove-home-card:hover { background-color: rgba(232, 238, 240, 0.15); }
+#coveIsland.cove-translucent .cove-home-caption-label,
+#coveIsland.cove-translucent .cove-home-quiet,
+#coveIsland.cove-translucent .cove-home-row-detail,
+#coveIsland.cove-translucent .cove-home-more,
+#coveIsland.cove-translucent .cove-home-timer-label { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-home-row-figure { color: rgba(232, 238, 240, 0.83); }
+#coveIsland.cove-translucent .cove-home-row-figure.critical { color: #efa69e; }
+#coveIsland.cove-translucent .cove-home-count-reminders { color: #ecc57b; }
+#coveIsland.cove-glass-dark .cove-device-tile { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-translucent .cove-segment:focus { color: #e8eef0; }
+
+/* Icon buttons: no fill until the pointer is on them (first: the buttons below have their own). */
+#coveIsland.cove-translucent .cove-button:hover,
+#coveIsland.cove-translucent .cove-header-settings:hover,
+#coveIsland.cove-translucent .cove-stepper-button:hover,
+#coveIsland.cove-translucent .cove-reminder-remove:hover,
+#coveIsland.cove-translucent .cove-cal-world-toggle:hover { background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-button:active { background-color: rgba(232, 238, 240, 0.24); }
+
+/* Buttons: frosted, lit along the top. */
+#coveIsland.cove-translucent .cove-button-round,
+#coveIsland.cove-translucent .cove-pill-small,
+#coveIsland.cove-translucent .cove-call-control,
+#coveIsland.cove-translucent .cove-start-pill,
+#coveIsland.cove-translucent .cove-cal-today,
+#coveIsland.cove-translucent .cove-chat-new,
+#coveIsland.cove-translucent .cove-voice-action {
+  background-color: rgba(232, 238, 240, 0.14);
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.08);
+}
+#coveIsland.cove-translucent .cove-button-round:hover,
+#coveIsland.cove-translucent .cove-pill-small:hover,
+#coveIsland.cove-translucent .cove-call-control:hover,
+#coveIsland.cove-translucent .cove-start-pill:hover,
+#coveIsland.cove-translucent .cove-cal-today:hover,
+#coveIsland.cove-translucent .cove-chat-new:hover,
+#coveIsland.cove-translucent .cove-voice-action:hover { background-color: rgba(232, 238, 240, 0.2); }
+#coveIsland.cove-translucent .cove-button-round:active,
+#coveIsland.cove-translucent .cove-pill-small:active,
+#coveIsland.cove-translucent .cove-call-control:active,
+#coveIsland.cove-translucent .cove-start-pill:active,
+#coveIsland.cove-translucent .cove-voice-action:active { background-color: rgba(232, 238, 240, 0.26); }
+#coveIsland.cove-translucent .cove-voice-stop { background-color: rgba(232, 238, 240, 0.2); }
+#coveIsland.cove-translucent .cove-voice-send-mic { background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-voice-send-mic:hover { background-color: rgba(232, 238, 240, 0.24); }
+/* Small round buttons over a row or a picture, a step brighter so they stand off it. */
+#coveIsland.cove-translucent .cove-notification-dismiss,
+#coveIsland.cove-translucent .cove-clip-action,
+#coveIsland.cove-translucent .cove-corner-close { background-color: rgba(232, 238, 240, 0.2); }
+#coveIsland.cove-translucent .cove-notification-dismiss:hover,
+#coveIsland.cove-translucent .cove-clip-action:hover,
+#coveIsland.cove-translucent .cove-corner-close:hover { background-color: rgba(232, 238, 240, 0.28); }
+#coveIsland.cove-translucent .cove-corner-close:active { background-color: rgba(232, 238, 240, 0.34); }
+
+/* Rows and cards: a pane of the same glass, a fill alone (a rim would read as a box drawn round it). */
+#coveIsland.cove-translucent .cove-notification-row,
+#coveIsland.cove-translucent .cove-cal-event,
+#coveIsland.cove-translucent .cove-cal-world-row,
+#coveIsland.cove-translucent .cove-clip,
+#coveIsland.cove-translucent .cove-output-button.active {
+  background-color: rgba(232, 238, 240, 0.08);
+}
+#coveIsland.cove-translucent .cove-notification-row:hover,
+#coveIsland.cove-translucent .cove-clip:hover { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-translucent .cove-output-button:hover,
+#coveIsland.cove-translucent .cove-shelf-tile:hover,
+#coveIsland.cove-translucent .cove-cal-target-row:hover,
+#coveIsland.cove-translucent .cove-cal-month-title:hover { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-translucent .cove-output-button.active:hover { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-translucent .cove-shelf-tile:focus { background-color: rgba(232, 238, 240, 0.14); }
+#coveIsland.cove-translucent .cove-chat-user { background-color: rgba(232, 238, 240, 0.15); }
+#coveIsland.cove-translucent .cove-voice-idea {
+  color: rgba(232, 238, 240, 0.86);
+  background-color: rgba(232, 238, 240, 0.1);
+  border-color: transparent;
+}
+#coveIsland.cove-translucent .cove-voice-idea:hover { color: #e8eef0; background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-cal-target { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-translucent .cove-cal-target:hover,
+#coveIsland.cove-translucent .cove-cal-target:checked { background-color: rgba(232, 238, 240, 0.18); }
+#coveIsland.cove-translucent .cove-cal-accounts:hover { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-translucent .cove-usage-plan { background-color: rgba(232, 238, 240, 0.14); }
+
+/* Pictures and tiles that wait for a picture: frosted. */
+#coveIsland.cove-translucent .cove-art,
+#coveIsland.cove-translucent .cove-clip-thumb,
+#coveIsland.cove-translucent .cove-shelf-preview.thumbnail { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-translucent .cove-shelf-preview.thumbnail.whole { background-color: transparent; }
+#coveIsland.cove-translucent .cove-notification-glyph { background-color: rgba(232, 238, 240, 0.14); }
+#coveIsland.cove-translucent .cove-app-badge { background-color: #0e1316; }
+#coveIsland.cove-translucent .cove-clip-feedback { background-color: rgba(20, 20, 26, 0.9); }
+#coveIsland.cove-translucent .cove-call-preview { background-color: rgba(0, 0, 0, 0.3); }
+
+/* Wells: a command or code sunk into the glass. */
+#coveIsland.cove-translucent .cove-card-terminal,
+#coveIsland.cove-translucent .cove-peek-code,
+#coveIsland.cove-translucent .cove-chat-command-text {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+#coveIsland.cove-translucent .cove-card-ended .cove-card-terminal { background-color: rgba(0, 0, 0, 0.14); }
+
+/* Tabs: the open one a frosted pill. */
+#coveIsland.cove-translucent .cove-tab:hover,
+#coveIsland.cove-translucent .cove-tab:focus { background-color: rgba(232, 238, 240, 0.08); }
+#coveIsland.cove-translucent .cove-tab:checked {
+  background-color: rgba(232, 238, 240, 0.16);
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.08);
+}
+
+/* A segmented control and a stepper: a frosted channel, the choice raised in it. */
+#coveIsland.cove-translucent .cove-segmented,
+#coveIsland.cove-translucent .cove-stepper { background-color: rgba(232, 238, 240, 0.08); }
+#coveIsland.cove-translucent .cove-timer-row:hover,
+#coveIsland.cove-translucent .cove-timer-row:focus { background-color: rgba(232, 238, 240, 0.13); }
+#coveIsland.cove-translucent .cove-switch { background-color: rgba(232, 238, 240, 0.22); }
+#coveIsland.cove-translucent .cove-timer-switch:checked .cove-switch { background-color: #7ccb8a; }
+#coveIsland.cove-translucent .cove-segment:hover { background-color: rgba(232, 238, 240, 0.08); }
+#coveIsland.cove-translucent .cove-segment:checked {
+  background-gradient-direction: none;
+  background-color: rgba(232, 238, 240, 0.24);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Fields: a pane, no rim; focused, the accent's ring. */
+#coveIsland.cove-translucent .cove-entry { background-color: rgba(232, 238, 240, 0.1) !important; }
+#coveIsland.cove-translucent .cove-entry:focus {
+  background-color: rgba(232, 238, 240, 0.14) !important;
+  box-shadow: inset 0 0 0 2px rgba(53, 132, 228, 0.7) !important;
+}
+#coveIsland.cove-translucent .cove-voice-entry,
+#coveIsland.cove-translucent .cove-voice-entry:hover {
+  background-color: rgba(232, 238, 240, 0.1) !important;
+  border: 1px solid transparent !important;
+}
+#coveIsland.cove-translucent .cove-voice-entry:focus,
+#coveIsland.cove-translucent .cove-voice-entry:focus:hover {
+  background-color: rgba(232, 238, 240, 0.12) !important;
+  border: 1px solid rgba(232, 238, 240, 0.22) !important;
+}
+/* The timer's typed lengths: quiet, a step brighter under the pointer and while typed in, the accent's caret. */
+#coveIsland.cove-translucent .cove-stepper-entry:hover { background-color: rgba(232, 238, 240, 0.12) !important; }
+#coveIsland.cove-translucent .cove-stepper-entry:focus,
+#coveIsland.cove-translucent .cove-stepper-entry:focus:hover { background-color: rgba(232, 238, 240, 0.2) !important; }
+#coveIsland.cove-translucent .cove-entry StLabel.hint-text,
+#coveIsland.cove-translucent .cove-voice-entry StLabel.hint-text,
+#coveIsland.cove-translucent .cove-reminder-field StLabel.hint-text { color: rgba(232, 238, 240, 0.72) !important; }
+
+/* Lines, tracks and rings a step brighter, to hold on lighter glass. */
+#coveIsland.cove-translucent .cove-reminder-line { background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-cal-world-strip { border-top-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-reminder-strike { background-color: rgba(232, 238, 240, 0.6); }
+#coveIsland.cove-translucent .cove-reminder-check { border-color: rgba(232, 238, 240, 0.46); }
+#coveIsland.cove-translucent .cove-reminder-check:hover { border-color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-reminder-check:checked { border-color: #e6b65c; }
+#coveIsland.cove-translucent .cove-reminder-check.faint { border-color: rgba(232, 238, 240, 0.22); }
+#coveIsland.cove-translucent .cove-level { background-color: rgba(232, 238, 240, 0.22); }
+#coveIsland.cove-translucent .cove-slider-track { background-color: rgba(232, 238, 240, 0.24); }
+#coveIsland.cove-translucent .cove-usage-track,
+#coveIsland.cove-translucent .cove-apps-track { background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-usage-dot { background-color: rgba(232, 238, 240, 0.3); }
+#coveIsland.cove-translucent .cove-usage-dot:hover { background-color: rgba(232, 238, 240, 0.55); }
+#coveIsland.cove-translucent .cove-usage-dot.shown { background-color: #e8eef0; }
+#coveIsland.cove-translucent .cove-cal-dot { background-color: rgba(232, 238, 240, 0.68); }
+#coveIsland.cove-translucent .cove-cal-day.today .cove-cal-dot { background-color: #e8eef0; }
+#coveIsland.cove-translucent .cove-cal-day:hover { background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-translucent .cove-cal-day.selected { background-color: rgba(232, 238, 240, 0.26); }
+#coveIsland.cove-translucent .cove-cal-day.today { background-color: #e5766b; }
+#coveIsland.cove-translucent .cove-cal-day.current-day { color: #efa69e; }
+#coveIsland.cove-translucent .cove-cal-day.today:hover { background-color: #e8807a; }
+
+/* Signal colours lifted for the lighter grey, so they read without glaring: red, green, orange text and icons, links. */
+#coveIsland.cove-translucent .cove-recording-time,
+#coveIsland.cove-translucent .cove-peek-denied,
+#coveIsland.cove-translucent .cove-card-output-failed,
+#coveIsland.cove-translucent .cove-card-risk-removes,
+#coveIsland.cove-translucent .cove-card-failed,
+#coveIsland.cove-translucent .cove-call-muted,
+#coveIsland.cove-translucent .cove-compact-warning,
+#coveIsland.cove-translucent .cove-cal-month-name,
+#coveIsland.cove-translucent .cove-usage-percent.critical { color: #efa69e; }
+#coveIsland.cove-translucent .cove-call-icon,
+#coveIsland.cove-translucent .cove-call-duration,
+#coveIsland.cove-translucent .cove-tab-call StIcon,
+#coveIsland.cove-translucent .cove-peek-allowed,
+#coveIsland.cove-translucent .cove-card-done,
+#coveIsland.cove-translucent .cove-chat-copied,
+#coveIsland.cove-translucent .cove-card-copied { color: #9ad6a5; }
+#coveIsland.cove-translucent .cove-reminders-title,
+#coveIsland.cove-translucent .cove-reminders-count { color: #ecc57b; }
+#coveIsland.cove-translucent .cove-cal-accounts { color: #a6e8d5; }
+/* The closed island's dots, lifted a quarter towards white as the alerts' signs (Theme.semantic). */
+#coveIsland.cove-translucent .cove-recording-dot { background-color: #e9867c; }
+#coveIsland.cove-translucent .cove-privacy-dot.camera { background-color: #9ad6a5; }
+#coveIsland.cove-translucent .cove-privacy-dot.microphone { background-color: #ecc57b; }
+#coveIsland.cove-translucent .cove-privacy-dot.screenShare { background-color: #7fdcc0; }
+#coveIsland.cove-translucent .cove-privacy-dot.phone { background-color: #c7b1e0; }
+/* A locked length a step brighter than on black, as all the greys here. */
+#coveIsland.cove-translucent .cove-stepper-locked .cove-stepper-entry { color: rgba(232, 238, 240, 0.72) !important; }
+/* Text picked in a field: the accent, as in GNOME's own fields. */
+#coveIsland.cove-translucent .cove-voice-entry,
+#coveIsland.cove-translucent .cove-voice-entry:focus:hover,
+#coveIsland.cove-translucent .cove-reminder-field { selection-background-color: rgba(53, 132, 228, 0.6); }
+
+/* Darker tints (controller.js adds the class by Settings' tint): the controls settle into GNOME Shell's own dark
+ * menus — flat, in its lighter greys — so on the dark glass nothing looks pasted on. Middle tint first, then dark. */
+#coveIsland.cove-glass-mid .cove-button-round,
+#coveIsland.cove-glass-mid .cove-pill-small,
+#coveIsland.cove-glass-mid .cove-call-control,
+#coveIsland.cove-glass-mid .cove-start-pill,
+#coveIsland.cove-glass-mid .cove-cal-today,
+#coveIsland.cove-glass-mid .cove-chat-new,
+#coveIsland.cove-glass-mid .cove-voice-action {
+  background-color: rgba(232, 238, 240, 0.115);
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.04);
+}
+#coveIsland.cove-glass-mid .cove-button-round:hover,
+#coveIsland.cove-glass-mid .cove-pill-small:hover,
+#coveIsland.cove-glass-mid .cove-call-control:hover,
+#coveIsland.cove-glass-mid .cove-start-pill:hover,
+#coveIsland.cove-glass-mid .cove-cal-today:hover,
+#coveIsland.cove-glass-mid .cove-chat-new:hover,
+#coveIsland.cove-glass-mid .cove-voice-action:hover { background-color: rgba(232, 238, 240, 0.17); }
+#coveIsland.cove-glass-mid .cove-tab:checked {
+  background-color: rgba(232, 238, 240, 0.13);
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.04);
+}
+#coveIsland.cove-glass-mid .cove-segment:checked { background-color: rgba(232, 238, 240, 0.19); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+
+#coveIsland.cove-glass-dark .cove-button:hover { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-glass-dark .cove-button-round,
+#coveIsland.cove-glass-dark .cove-pill-small,
+#coveIsland.cove-glass-dark .cove-call-control,
+#coveIsland.cove-glass-dark .cove-start-pill,
+#coveIsland.cove-glass-dark .cove-cal-today,
+#coveIsland.cove-glass-dark .cove-chat-new,
+#coveIsland.cove-glass-dark .cove-voice-action {
+  background-color: rgba(232, 238, 240, 0.1);
+  box-shadow: none;
+}
+#coveIsland.cove-glass-dark .cove-button-round:hover,
+#coveIsland.cove-glass-dark .cove-pill-small:hover,
+#coveIsland.cove-glass-dark .cove-call-control:hover,
+#coveIsland.cove-glass-dark .cove-start-pill:hover,
+#coveIsland.cove-glass-dark .cove-cal-today:hover,
+#coveIsland.cove-glass-dark .cove-chat-new:hover,
+#coveIsland.cove-glass-dark .cove-voice-action:hover { background-color: rgba(232, 238, 240, 0.15); }
+#coveIsland.cove-glass-dark .cove-button-round:active,
+#coveIsland.cove-glass-dark .cove-pill-small:active,
+#coveIsland.cove-glass-dark .cove-call-control:active,
+#coveIsland.cove-glass-dark .cove-start-pill:active,
+#coveIsland.cove-glass-dark .cove-voice-action:active { background-color: rgba(232, 238, 240, 0.2); }
+#coveIsland.cove-glass-dark .cove-notification-dismiss,
+#coveIsland.cove-glass-dark .cove-clip-action,
+#coveIsland.cove-glass-dark .cove-corner-close { background-color: rgba(232, 238, 240, 0.14); }
+#coveIsland.cove-glass-dark .cove-notification-dismiss:hover,
+#coveIsland.cove-glass-dark .cove-clip-action:hover,
+#coveIsland.cove-glass-dark .cove-corner-close:hover { background-color: rgba(232, 238, 240, 0.2); }
+#coveIsland.cove-glass-dark .cove-notification-row,
+#coveIsland.cove-glass-dark .cove-cal-event,
+#coveIsland.cove-glass-dark .cove-cal-world-row,
+#coveIsland.cove-glass-dark .cove-clip,
+#coveIsland.cove-glass-dark .cove-output-button.active { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-glass-dark .cove-notification-row:hover,
+#coveIsland.cove-glass-dark .cove-clip:hover { background-color: rgba(232, 238, 240, 0.15); }
+#coveIsland.cove-glass-dark .cove-chat-user,
+#coveIsland.cove-glass-dark .cove-usage-plan { background-color: rgba(232, 238, 240, 0.1); }
+#coveIsland.cove-glass-dark .cove-voice-idea,
+#coveIsland.cove-glass-dark .cove-cal-target,
+#coveIsland.cove-glass-dark .cove-art,
+#coveIsland.cove-glass-dark .cove-clip-thumb,
+#coveIsland.cove-glass-dark .cove-shelf-preview.thumbnail,
+#coveIsland.cove-glass-dark .cove-notification-glyph { background-color: rgba(232, 238, 240, 0.08); }
+#coveIsland.cove-glass-dark .cove-shelf-preview.thumbnail.whole { background-color: transparent; }
+#coveIsland.cove-glass-dark .cove-tab:hover,
+#coveIsland.cove-glass-dark .cove-tab:focus { background-color: rgba(232, 238, 240, 0.06); }
+#coveIsland.cove-glass-dark .cove-tab:checked { background-color: rgba(232, 238, 240, 0.1); box-shadow: none; }
+#coveIsland.cove-glass-dark .cove-segmented,
+#coveIsland.cove-glass-dark .cove-stepper { background-color: rgba(232, 238, 240, 0.07); }
+#coveIsland.cove-glass-dark .cove-segment:hover { background-color: rgba(232, 238, 240, 0.06); }
+#coveIsland.cove-glass-dark .cove-segment:checked { background-color: rgba(232, 238, 240, 0.16); box-shadow: none; }
+#coveIsland.cove-glass-dark .cove-entry { background-color: rgba(232, 238, 240, 0.08) !important; }
+#coveIsland.cove-glass-dark .cove-entry:focus { background-color: rgba(232, 238, 240, 0.12) !important; }
+#coveIsland.cove-glass-dark .cove-voice-entry,
+#coveIsland.cove-glass-dark .cove-voice-entry:hover { background-color: rgba(232, 238, 240, 0.08) !important; }
+#coveIsland.cove-glass-dark .cove-voice-entry:focus,
+#coveIsland.cove-glass-dark .cove-voice-entry:focus:hover { background-color: rgba(232, 238, 240, 0.12) !important; }
+#coveIsland.cove-glass-dark .cove-slider-track { background-color: rgba(232, 238, 240, 0.18); }
+#coveIsland.cove-glass-dark .cove-level { background-color: rgba(232, 238, 240, 0.16); }
+#coveIsland.cove-glass-dark .cove-usage-track,
+#coveIsland.cove-glass-dark .cove-apps-track { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-glass-dark .cove-system-track { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-glass-dark .cove-reminder-line { background-color: rgba(232, 238, 240, 0.12); }
+#coveIsland.cove-glass-dark .cove-cal-world-strip { border-top-color: rgba(232, 238, 240, 0.12); }
+
+/* An OK stays the white pill it is on black, its text black. */
+#coveIsland.cove-translucent .cove-pill-white { background-color: #e8eef0; box-shadow: none; }
+#coveIsland.cove-translucent .cove-pill-white:hover { background-color: rgba(232, 238, 240, 0.86); }
+#coveIsland.cove-translucent .cove-pill-white:active { background-color: rgba(232, 238, 240, 0.72); }
+
+/* Music's toggle that is on (lyrics, the pin, the outputs): frosted as the open tab, not the accent. */
+#coveIsland.cove-translucent .cove-mode-toggle.on {
+  color: #e8eef0;
+  background-color: rgba(232, 238, 240, 0.16);
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.08);
+}
+#coveIsland.cove-translucent .cove-mode-toggle.on:hover { background-color: rgba(232, 238, 240, 0.22); }
+#coveIsland.cove-glass-mid .cove-mode-toggle.on { background-color: rgba(232, 238, 240, 0.13); box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.04); }
+#coveIsland.cove-glass-dark .cove-mode-toggle.on { background-color: rgba(232, 238, 240, 0.1); box-shadow: none; }
+/* The outputs' button in the volume view, the last on the page's right: its icon sits under the gear (underGear
+ * in widgets.js), so a disc behind it would hang past the page's edge. Its filled icon alone says it is on. */
+#coveIsland .cove-volume-row .cove-mode-toggle.on { background-color: transparent; box-shadow: none; }
+#coveIsland .cove-volume-row .cove-mode-toggle.on:hover { background-color: rgba(232, 238, 240, 0.12); }
+
+/* GNOME's accent: an answer (Allow, Run, Join), a call's or the calendar's toggle that is on, the caret; an OK and
+ * the sliders (the seekbar, the volume) stay white, as on Black. */
+#coveIsland.cove-translucent .cove-pill-accent,
+#coveIsland.cove-translucent .cove-card-run,
+#coveIsland.cove-translucent .cove-pill-decision,
+#coveIsland.cove-translucent .cove-voice-send,
+#coveIsland.cove-translucent .cove-call-control:checked,
+#coveIsland.cove-translucent .cove-cal-world-toggle:checked,
+#coveIsland.cove-translucent .cove-dnd-toggle:checked {
+  color: #e8eef0;
+  background-color: #5ed3b1;
+  box-shadow: inset 0 1px 0 rgba(232, 238, 240, 0.22);
+}
+#coveIsland.cove-translucent .cove-pill-accent:hover,
+#coveIsland.cove-translucent .cove-card-run:hover,
+#coveIsland.cove-translucent .cove-pill-decision:hover,
+#coveIsland.cove-translucent .cove-voice-send:hover,
+#coveIsland.cove-translucent .cove-call-control:checked:hover,
+#coveIsland.cove-translucent .cove-cal-world-toggle:checked:hover,
+#coveIsland.cove-translucent .cove-dnd-toggle:checked:hover { background-color: #5ed3b1; }
+#coveIsland.cove-translucent .cove-pill-accent:active,
+#coveIsland.cove-translucent .cove-card-run:active,
+#coveIsland.cove-translucent .cove-pill-decision:active { background-color: #3fb596; }
+#coveIsland.cove-translucent .cove-card-run .cove-card-key { color: rgba(232, 238, 240, 0.7); }
+#coveIsland.cove-translucent .cove-entry,
+#coveIsland.cove-translucent .cove-stepper-entry { caret-color: #5ed3b1; selection-background-color: #5ed3b1; }
+
+/* GNOME 47 and later: the accent the user picked in Settings → Appearance (controller.js adds the class). */
+#coveIsland.cove-accent-system .cove-pill-accent,
+#coveIsland.cove-accent-system .cove-card-run,
+#coveIsland.cove-accent-system .cove-pill-decision,
+#coveIsland.cove-accent-system .cove-voice-send,
+#coveIsland.cove-accent-system .cove-call-control:checked,
+#coveIsland.cove-accent-system .cove-cal-world-toggle:checked,
+#coveIsland.cove-accent-system .cove-dnd-toggle:checked { color: -st-accent-fg-color; background-color: -st-accent-color; }
+#coveIsland.cove-accent-system .cove-pill-accent:hover,
+#coveIsland.cove-accent-system .cove-card-run:hover,
+#coveIsland.cove-accent-system .cove-pill-decision:hover,
+#coveIsland.cove-accent-system .cove-voice-send:hover,
+#coveIsland.cove-accent-system .cove-call-control:checked:hover,
+#coveIsland.cove-accent-system .cove-cal-world-toggle:checked:hover,
+#coveIsland.cove-accent-system .cove-dnd-toggle:checked:hover { background-color: st-lighten(-st-accent-color, 5%); }
+#coveIsland.cove-accent-system .cove-pill-accent:active,
+#coveIsland.cove-accent-system .cove-card-run:active,
+#coveIsland.cove-accent-system .cove-pill-decision:active { background-color: st-darken(-st-accent-color, 5%); }
+#coveIsland.cove-accent-system .cove-entry,
+#coveIsland.cove-accent-system .cove-stepper-entry { caret-color: -st-accent-color; selection-background-color: -st-accent-color; }
+#coveIsland.cove-accent-system .cove-entry:focus { box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.3) !important; }
+#coveIsland.cove-accent-system .cove-voice-entry,
+#coveIsland.cove-accent-system .cove-voice-entry:focus:hover,
+#coveIsland.cove-accent-system .cove-reminder-field { selection-background-color: st-transparentize(-st-accent-color, 0.4); }
+#coveIsland.cove-accent-system .cove-cal-accounts { color: st-lighten(-st-accent-color, 25%); }
+
+/* Dark tint: the accent flat, as GNOME's own toggles. */
+#coveIsland.cove-glass-dark .cove-pill-accent,
+#coveIsland.cove-glass-dark .cove-card-run,
+#coveIsland.cove-glass-dark .cove-pill-decision,
+#coveIsland.cove-glass-dark .cove-voice-send,
+#coveIsland.cove-glass-dark .cove-call-control:checked,
+#coveIsland.cove-glass-dark .cove-cal-world-toggle:checked,
+#coveIsland.cove-glass-dark .cove-dnd-toggle:checked { box-shadow: none; }

@@ -1,0 +1,709 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Each page of the open island.
+
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+// MARK: Home
+
+struct HomePage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 12) {
+            GlowCard {
+                Text("Playing").font(CoveType.ui(Tokens.Size.xs, .medium)).mutedText()
+                if let track = model.nowPlaying.track {
+                    HStack(spacing: 12) {
+                        Artwork(image: track.artwork, size: 48)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(track.shownTitle).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(1)
+                            Text(track.artist).font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    TideLine(level: track.duration > 0 ? track.position / track.duration : 0, live: track.playing, rows: 2)
+                } else {
+                    Text("Nothing playing").font(CoveType.ui(Tokens.Size.md)).secondaryText()
+                }
+            }
+            .onTapGesture { model.go(to: .music) }
+            Card(title: "Focus") {
+                if let v = model.timer.view, v.phase != "idle" {
+                    Text(Duration.milliseconds(v.remaining_ms).formatted(.time(pattern: .minuteSecond)))
+                        .font(CoveType.figure(Tokens.Size.figure)).primaryText()
+                    Spacer(minLength: 0)
+                    TideLine(level: model.timer.level, live: v.running, rows: 2)
+                } else {
+                    Text("\(model.settings.focusMinutes) min").font(CoveType.figure(Tokens.Size.figure)).mutedText()
+                    Spacer(minLength: 0)
+                    QuietButton(title: "Start", symbol: "play.fill") { model.timer.toggle() }
+                }
+            }
+            Card(title: nextTitle) {
+                if let e = model.calendar.events.first(where: { $0.end > .now }) {
+                    Text(e.title).font(CoveType.ui(Tokens.Size.md, .medium)).primaryText().lineLimit(2)
+                    Text(e.allDay ? "All day" : e.start.formatted(date: .omitted, time: .shortened)).font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                } else {
+                    Text(model.calendar.allowed ? "Nothing on" : "Allow Calendar in Settings").font(CoveType.ui(Tokens.Size.md)).secondaryText()
+                }
+                Spacer(minLength: 0)
+                if let b = model.system.battery {
+                    HStack(spacing: 8) {
+                        Text("\(b)%").font(CoveType.figure(Tokens.Size.sm)).secondaryText()
+                        TideLine(level: Double(b) / 100, live: model.system.charging, rows: 2, tint: b <= 20 ? Tokens.error : Accent.now)
+                    }
+                }
+            }
+            .onTapGesture { model.go(to: .calendar) }
+        }
+        homeFooter
+        }
+    }
+
+    private var nextTitle: String { "Today, " + Date().formatted(.dateTime.weekday(.abbreviated).day()) }
+
+    private var homeFooter: some View {
+        HStack(spacing: 12) {
+            Spacer().frame(width: 0, height: 32)
+            if model.settings.companion { PettableGlim(mood: model.glimMood(), scale: 1.25, look: model.glimLook()) }
+            if let landed = model.landed {
+                Text(landed.text).font(CoveType.ui(Tokens.Size.md)).primaryText().lineLimit(1)
+                QuietButton(title: "Read") { model.landed = nil }
+            } else if let top = model.system.topApps.first, top.minutes > 0 {
+                Text("Most time today: \(top.name), \(top.minutes) min").font(CoveType.ui(Tokens.Size.sm)).mutedText()
+            }
+        }
+    }
+}
+
+struct Artwork: View {
+    let image: NSImage?
+    var size: CGFloat
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                Rectangle().fill(Tokens.ink3).overlay(Image(systemName: "music.note").mutedText())
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size > 60 ? 12 : 8))
+    }
+}
+
+// MARK: Music
+
+/// As Isle's: the cover, the song and its controls on the left; its words rolling by on the right.
+struct MusicPage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        if let track = model.nowPlaying.track {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Artwork(image: track.artwork, size: 72)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(track.shownTitle).font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText().lineLimit(2)
+                            Text([track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " · "))
+                                .font(CoveType.ui(Tokens.Size.sm)).secondaryText().lineLimit(1)
+                            if !track.app.isEmpty {
+                                Text(track.app).font(CoveType.ui(Tokens.Size.xs)).mutedText().lineLimit(1)
+                            }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        VStack(spacing: 4) {
+                            TideLine(level: track.duration > 0 ? track.position / track.duration : 0, live: track.playing, rows: 3)
+                            HStack {
+                                Text(time(track.position)); Spacer(); Text("-" + time(max(0, track.duration - track.position)))
+                            }
+                            .font(CoveType.figure(Tokens.Size.xs)).mutedText()
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Spacer()
+                        IconButton(symbol: "backward.fill", label: "Previous") { model.nowPlaying.previous() }
+                        IconButton(symbol: track.playing ? "pause.fill" : "play.fill", size: 22, label: track.playing ? "Pause" : "Play") { model.nowPlaying.playPause() }
+                        IconButton(symbol: "forward.fill", label: "Next") { model.nowPlaying.next() }
+                        Spacer()
+                        IconButton(symbol: model.showingLyrics ? "quote.bubble.fill" : "quote.bubble", label: "Lyrics") { model.showingLyrics.toggle() }
+                    }
+                }
+                .frame(width: model.showingLyrics ? 250 : nil)
+                if model.showingLyrics {
+                    LyricsView(track: track)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+            }
+        } else {
+            Empty(text: "Play something in Spotify, Music, YouTube or any app")
+        }
+    }
+
+    private func time(_ s: Double) -> String {
+        guard s.isFinite, s > 0 else { return "0:00" }
+        return Duration.seconds(s).formatted(.time(pattern: .minuteSecond))
+    }
+}
+
+/// The words, the line being sung large and bright, the ones around it smaller and dimmer, moving up as it goes.
+struct LyricsView: View {
+    @EnvironmentObject var model: IslandModel
+    let track: Track
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+            let lines = model.lyrics.lines
+            let i = model.lyrics.current(at: track.position)
+            VStack(alignment: .leading, spacing: 8) {
+                if model.lyrics.loading {
+                    Text("Looking for the words").font(CoveType.ui(Tokens.Size.md)).mutedText()
+                } else if lines.isEmpty {
+                    Text(track.title.isEmpty ? "No words for this one" : "No lyrics found for this song")
+                        .font(CoveType.ui(Tokens.Size.md)).secondaryText()
+                    Text("From LRCLIB").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+                } else if model.lyrics.synced {
+                    let first = max(0, (i ?? -1) - 1)
+                    ForEach(Array(lines.enumerated().dropFirst(first).prefix(6)), id: \.offset) { index, line in
+                        let now = index == i
+                        let past = i.map { index < $0 } ?? false
+                        Text(line.text.isEmpty ? "♪" : line.text)
+                            .font(CoveType.ui(now ? Tokens.Size.xl : Tokens.Size.lg, now ? .semibold : .medium))
+                            .foregroundStyle(now ? Tokens.textPrimary : past ? Tokens.textMuted.opacity(0.6) : Tokens.textSecondary.opacity(0.75))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    // Words without times: all of them, quietly.
+                    Text(lines.prefix(8).map(\.text).joined(separator: "\n"))
+                        .font(CoveType.ui(Tokens.Size.md)).secondaryText()
+                }
+                Spacer(minLength: 0)
+            }
+            .animation(.easeOut(duration: Tokens.Motion.enter), value: i)
+        }
+    }
+}
+
+// MARK: Tasks, reminders, bottles
+
+struct TasksPage: View {
+    @EnvironmentObject var model: IslandModel
+    @State private var tab = 0
+    @State private var text = ""
+    @State private var bottleKind = "app"
+    @State private var bottleTarget = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Choice(selection: $tab, options: [(0, "Tasks"), (1, "Reminders"), (2, "Bottles")])
+            switch tab {
+            case 0: tasks
+            case 1: reminders
+            default: bottles
+            }
+        }
+    }
+
+    private var tasks: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Field(prompt: "Add a task", text: $text) { model.todo.run("add", ["title": text]) }
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(model.todo.items) { item in
+                        Row {
+                            Button { model.todo.run("set_done", ["id": item.id, "done": !item.done, "now": Core.nowMs]) } label: {
+                                Image(systemName: item.done ? "checkmark.square.fill" : "square").foregroundStyle(item.done ? Accent.now : Tokens.textMuted)
+                            }.buttonStyle(.plain)
+                            Text(item.title).font(CoveType.ui(Tokens.Size.md)).foregroundStyle(item.done ? Tokens.textMuted : Tokens.textPrimary).strikethrough(item.done)
+                            Spacer()
+                            IconButton(symbol: "xmark", size: 11, label: "Remove") { model.todo.run("remove", ["id": item.id]) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var reminders: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Field(prompt: "Remind me in 20 min to stretch", text: $text) { addReminder(text) }
+            ForEach(model.reminders.items) { r in
+                Row {
+                    Image(systemName: "bell").mutedText()
+                    Text(r.text).font(CoveType.ui(Tokens.Size.md)).primaryText()
+                    Spacer()
+                    Text(Date(timeIntervalSince1970: Double(r.due_ms) / 1000).formatted(date: .omitted, time: .shortened)).font(CoveType.figure(Tokens.Size.sm)).mutedText()
+                    IconButton(symbol: "xmark", size: 11, label: "Dismiss") { model.reminders.run("dismiss", ["id": r.id]) }
+                }
+            }
+            Spacer()
+        }
+    }
+
+    /// "in 20 min to stretch" or "at 15:30 call Ana"; anything else is due in an hour.
+    private func addReminder(_ text: String) {
+        var due = Date().addingTimeInterval(3600)
+        var words = text.replacingOccurrences(of: "^remind me ", with: "", options: [.regularExpression, .caseInsensitive])
+        if let m = words.range(of: #"^in (\d+) ?(min|minutes|m|hours|hour|h)\b( to)? ?"#, options: .regularExpression) {
+            let part = String(words[m])
+            let n = Double(part.filter(\.isNumber)) ?? 60
+            due = Date().addingTimeInterval(part.contains("h") ? n * 3600 : n * 60)
+            words.removeSubrange(m)
+        } else if let m = words.range(of: #"^at (\d{1,2})[:.](\d{2}) ?"#, options: .regularExpression) {
+            let digits = words[m].split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            if digits.count == 2, let d = Calendar.current.date(bySettingHour: digits[0], minute: digits[1], second: 0, of: .now) {
+                due = d < .now ? d.addingTimeInterval(86400) : d
+            }
+            words.removeSubrange(m)
+        }
+        model.reminders.run("add", ["text": words.isEmpty ? text : words, "due": Int64(due.timeIntervalSince1970 * 1000)])
+    }
+
+    private var bottles: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Field(prompt: "A note to your future self", text: $text) { throwBottle() }
+                Choice(selection: $bottleKind, options: [("app", "App opens"), ("wifi", "Wi-Fi")])
+                TextField(bottleKind == "app" ? "Figma" : "Network name", text: $bottleTarget)
+                    .textFieldStyle(.plain).font(CoveType.ui(Tokens.Size.md)).padding(.horizontal, 10).frame(width: 120, height: 32)
+                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink3))
+            }
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(model.bottles.items.reversed()) { b in
+                        Row {
+                            Image(systemName: b.landed_ms == nil ? "water.waves" : "envelope.open").foregroundStyle(b.landed_ms == nil ? Tokens.info : Tokens.textMuted)
+                            Text(b.text).font(CoveType.ui(Tokens.Size.md)).primaryText().lineLimit(1)
+                            Spacer()
+                            Text(b.landed_ms == nil ? b.triggerText : "Washed up").font(CoveType.ui(Tokens.Size.sm)).mutedText()
+                            IconButton(symbol: "xmark", size: 11, label: "Remove") { model.bottles.run("remove", ["id": b.id]) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func throwBottle() {
+        let target = bottleTarget.trimmingCharacters(in: .whitespaces)
+        guard !target.isEmpty else { return }
+        model.throwBottle(text, trigger: bottleKind == "app" ? ["kind": "app", "app": target] : ["kind": "wifi", "ssid": target])
+        bottleTarget = ""
+    }
+}
+
+struct Row<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var hover = false
+    var body: some View {
+        HStack(spacing: 10) { content }
+            .padding(.horizontal, 10)
+            .frame(height: 34)
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(hover ? Tokens.ink3 : .clear))
+            .onHover { hover = $0 }
+    }
+}
+
+// MARK: Clipboard
+
+struct ClipboardPage: View {
+    @EnvironmentObject var model: IslandModel
+    @State private var query = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Field(prompt: "Search", text: $query) {}
+            let shown = model.clipboard.clips.filter { query.isEmpty || $0.text.localizedCaseInsensitiveContains(query) }
+            if shown.isEmpty {
+                Empty(text: "Copy something and it shows up here")
+            }
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(shown) { clip in
+                        Row {
+                            Image(systemName: clip.text.hasPrefix("http") ? "link" : "text.alignleft").mutedText().frame(width: 16)
+                            Text(clip.text.replacingOccurrences(of: "\n", with: " ")).font(CoveType.ui(Tokens.Size.md)).primaryText().lineLimit(1)
+                            Spacer()
+                            IconButton(symbol: clip.pinned ? "pin.fill" : "pin", size: 11, label: clip.pinned ? "Unpin" : "Pin") { model.clipboard.togglePin(clip) }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.clipboard.copy(clip.text) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Files
+
+struct FilesPage: View {
+    @EnvironmentObject var model: IslandModel
+    @State private var targeted = false
+    @State private var picked: URL?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(model.tray.isEmpty ? "Shelf" : "\(model.tray.count) on the shelf").font(CoveType.ui(Tokens.Size.sm, .medium)).secondaryText()
+                Spacer()
+                if !model.tray.isEmpty {
+                    QuietButton(title: "Copy all", symbol: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.writeObjects(model.tray as [NSURL])
+                    }
+                    QuietButton(title: "Clear", symbol: "xmark") { model.tray.forEach(model.removeFromTray) }
+                }
+            }
+            if model.tray.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "tray.and.arrow.down").font(.system(size: 22)).foregroundStyle(Accent.now)
+                    Text("Drop files, pictures or text on the island").font(CoveType.ui(Tokens.Size.md, .medium)).primaryText()
+                    Text(model.settings.shelfCopy ? "Glim keeps a copy, so they stay here until you take them out"
+                                                  : "Glim keeps a link to each file, ready to drag out again")
+                        .font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(Tokens.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(model.tray, id: \.self) { url in item(url) }
+                    }
+                    .padding(.vertical, 2)
+                }
+                Text("Drag out to use · double-click to open · right-click for more").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+            }
+            if model.settings.harbor, !model.harbor.peers.filter(\.trusted).isEmpty {
+                Text("Files dropped here also go to your other computers in Harbor").font(CoveType.ui(Tokens.Size.xs)).mutedText()
+            }
+        }
+        .onDrop(of: Shelf.types, isTargeted: $targeted) { model.accept($0) }
+    }
+
+    private func item(_ url: URL) -> some View {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }
+        return VStack(spacing: 6) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 52, height: 52)
+            Text(url.lastPathComponent).font(CoveType.ui(Tokens.Size.xs, .medium)).primaryText().lineLimit(1).truncationMode(.middle)
+            Text(size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "Folder")
+                .font(CoveType.figure(Tokens.Size.xs)).mutedText()
+        }
+        .frame(width: 96)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(picked == url ? Tokens.ink3 : Tokens.ink2))
+        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(picked == url ? Accent.now.opacity(0.5) : Tokens.line))
+        .onTapGesture(count: 2) { Sounds.play(.open); NSWorkspace.shared.open(url) }
+        .onTapGesture { Sounds.play(.tap); picked = url }
+        .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+        .contextMenu {
+            Button("Open") { NSWorkspace.shared.open(url) }
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.writeObjects([url as NSURL]) }
+            Divider()
+            Button(Shelf.owns(url) ? "Remove (to the Trash)" : "Remove from the shelf") { model.removeFromTray(url) }
+        }
+        .help(url.path)
+    }
+}
+
+// MARK: Devices
+
+struct DevicesPage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let b = model.system.battery {
+                device(name: Host.current().localizedName ?? "This Mac", symbol: model.system.charging ? "bolt" : "laptopcomputer", percent: b, live: model.system.charging)
+            }
+            ForEach(model.system.devices) { d in
+                device(name: d.name, symbol: d.kind == "keyboard" ? "keyboard" : d.kind == "mouse" ? "computermouse" : "headphones", percent: d.percent, live: false)
+            }
+            if model.system.devices.isEmpty {
+                Text("Bluetooth devices that tell their battery show up here").font(CoveType.ui(Tokens.Size.sm)).mutedText().padding(.top, 8)
+            }
+            Spacer()
+        }
+    }
+
+    private func device(name: String, symbol: String, percent: Int, live: Bool) -> some View {
+        Row {
+            Image(systemName: symbol).secondaryText().frame(width: 20)
+            Text(name).font(CoveType.ui(Tokens.Size.md)).primaryText().lineLimit(1)
+            Spacer()
+            TideLine(level: Double(percent) / 100, live: live, rows: 2, tint: percent <= 20 ? Tokens.error : Accent.now).frame(width: 120)
+            Text("\(percent)%").font(CoveType.figure(Tokens.Size.sm)).secondaryText().frame(width: 40, alignment: .trailing)
+        }
+    }
+}
+
+// MARK: Agents and the assistant
+
+struct AgentsPage: View {
+    @EnvironmentObject var model: IslandModel
+    @State private var question = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let request = model.agents.asking.first {
+                Card(title: "\(request.provider == "codex" ? "Codex" : "Claude Code") asks · \(request.project)") {
+                    Text(request.tool).font(CoveType.ui(Tokens.Size.sm, .medium)).secondaryText()
+                    Text(request.input).font(CoveType.code(Tokens.Size.sm)).primaryText().lineLimit(3).textSelection(.enabled)
+                    HStack(spacing: 8) {
+                        QuietButton(title: "Allow", primary: true) { model.agents.answer(request, "allow") }
+                        if request.always { QuietButton(title: "Always") { model.agents.answer(request, "always") } }
+                        QuietButton(title: "Deny") { model.agents.answer(request, "deny") }
+                    }
+                }
+                .frame(maxHeight: 150)
+            } else {
+                HStack(spacing: 12) {
+                    BotFace(expression: model.botExpression, size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Assistant").font(CoveType.ui(Tokens.Size.md, .medium)).primaryText()
+                        Text(model.assistant.provider.map { "Answers with \($0 == "claude" ? "Claude Code" : "Codex")" } ?? "Sign in to Claude Code or Codex to ask")
+                            .font(CoveType.ui(Tokens.Size.xs)).mutedText()
+                    }
+                }
+                Field(prompt: model.assistant.provider == nil ? "Ask (needs Claude Code or Codex)" : "Ask anything, or remind me when I open Figma to …", text: $question) {
+                    model.assistant.ask(question)
+                }
+                assistantAnswer
+            }
+            Spacer(minLength: 0)
+            if let last = model.agents.last {
+                Text("\(last.provider == "codex" ? "Codex" : "Claude Code") \(last.kind == "done" ? "finished" : "is waiting") in \(last.project)")
+                    .font(CoveType.ui(Tokens.Size.xs)).mutedText()
+            }
+        }
+    }
+
+    @ViewBuilder private var assistantAnswer: some View {
+        switch model.assistant.step {
+        case .idle:
+            EmptyView()
+        case .thinking:
+            Text("Working on it").font(CoveType.ui(Tokens.Size.md)).secondaryText()
+        case let .answer(say, command):
+            VStack(alignment: .leading, spacing: 8) {
+                Text(say).font(CoveType.ui(Tokens.Size.md)).primaryText().textSelection(.enabled)
+                if let command {
+                    Text(command).font(CoveType.code(Tokens.Size.sm)).primaryText().padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink0))
+                    HStack(spacing: 8) {
+                        QuietButton(title: "Run", symbol: "play.fill", primary: true) { model.assistant.run(command) }
+                        QuietButton(title: "Deny") { model.assistant.reset() }
+                    }
+                }
+            }
+        case let .ran(output, ok):
+            VStack(alignment: .leading, spacing: 6) {
+                Text(ok ? "Done" : "It stopped with an error").font(CoveType.ui(Tokens.Size.sm, .medium)).foregroundStyle(ok ? Tokens.good : Tokens.error)
+                Text(output).font(CoveType.code(Tokens.Size.xs)).secondaryText().lineLimit(6)
+            }
+        case let .failed(why):
+            Text(why).font(CoveType.ui(Tokens.Size.md)).foregroundStyle(Tokens.error)
+        }
+    }
+}
+
+// MARK: Harbor
+
+struct HarborPage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let pairing = model.harbor.pairing {
+                Card(title: "Pair with \(pairing.name)") {
+                    Text("Check this code shows on \(pairing.name) too").font(CoveType.ui(Tokens.Size.md)).secondaryText()
+                    Text(pairing.code ?? "").font(CoveType.figure(Tokens.Size.hero)).foregroundStyle(Accent.now)
+                    HStack(spacing: 8) {
+                        QuietButton(title: "They match", primary: true) { model.harbor.confirmPairing(true) }
+                        QuietButton(title: "Cancel") { model.harbor.confirmPairing(false) }
+                    }
+                }
+                .frame(maxHeight: 170)
+            }
+            HStack {
+                Text("Share the clipboard and files tray with Glim on your other computers on this network").font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                Spacer()
+                Switch(isOn: Binding(get: { model.settings.harbor }, set: { on in
+                    model.settings.harbor = on
+                    if on { model.harbor.start() } else { model.harbor.stop() }
+                }), label: "Harbor")
+            }
+            ForEach(model.harbor.peers) { peer in
+                Row {
+                    Circle().fill(peer.connected ? Tokens.good : Tokens.textMuted).frame(width: 6, height: 6)
+                    Image(systemName: peer.os == "windows" ? "pc" : peer.os == "linux" ? "terminal" : "laptopcomputer").secondaryText()
+                    Text(peer.name).font(CoveType.ui(Tokens.Size.md)).primaryText()
+                    Spacer()
+                    Text(peer.trusted ? (peer.connected ? "Paired" : "Away") : "Not paired").font(CoveType.ui(Tokens.Size.sm)).mutedText()
+                    if peer.trusted { IconButton(symbol: "xmark", size: 11, label: "Forget") { model.harbor.forget(peer) } }
+                }
+            }
+            if model.settings.harbor, model.harbor.peers.isEmpty {
+                Text("Looking for Glim on this network").font(CoveType.ui(Tokens.Size.sm)).mutedText()
+            }
+            Spacer()
+        }
+    }
+}
+
+// MARK: Apps
+
+/// Where today's time went, app by app (counted while Cove runs, from the app in front).
+struct AppsPage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { _ in
+            let apps = model.system.appsToday(limit: 6)
+            let total = apps.reduce(0) { $0 + $1.seconds }
+            let most = max(1, apps.first?.seconds ?? 1)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(Self.duration(total)).font(CoveType.figure(Tokens.Size.figure)).primaryText()
+                    Text("in apps today").font(CoveType.ui(Tokens.Size.md)).secondaryText()
+                }
+                if apps.isEmpty {
+                    Empty(text: "Glim counts the time from the app in front, starting now")
+                } else {
+                    ForEach(apps, id: \.id) { app in
+                        HStack(spacing: 10) {
+                            AppIcon(bundle: app.id).frame(width: 20, height: 20)
+                            Text(app.name).font(CoveType.ui(Tokens.Size.md)).primaryText().lineLimit(1).frame(width: 150, alignment: .leading)
+                            TideLine(level: app.seconds / most, rows: 2, tint: app.id == apps.first?.id ? Accent.now : Tokens.ink5)
+                            Text(Self.duration(app.seconds)).font(CoveType.figure(Tokens.Size.xs)).mutedText().frame(width: 56, alignment: .trailing)
+                        }
+                        .frame(height: 24)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    static func duration(_ s: Double) -> String {
+        let m = Int(s / 60)
+        return m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m)m"
+    }
+}
+
+struct AppIcon: View {
+    let bundle: String
+    var body: some View {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable()
+        } else {
+            RoundedRectangle(cornerRadius: 5).fill(Tokens.ink3)
+        }
+    }
+}
+
+// MARK: System
+
+/// CPU, memory, network and disk, sampled only while this page is open.
+struct SystemPage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        let m = model.monitor
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Card(title: "CPU") {
+                    Text("\(Int((m.cpu * 100).rounded()))%").font(CoveType.figure(Tokens.Size.figure)).primaryText()
+                    Spacer(minLength: 0)
+                    // The last minute, one column every two seconds.
+                    HStack(alignment: .bottom, spacing: 2) {
+                        ForEach(Array(m.history.enumerated()), id: \.offset) { _, v in
+                            Rectangle().fill(v > 0.85 ? Tokens.warn : Accent.now).frame(width: 4, height: max(2, 36 * v))
+                        }
+                    }
+                    .frame(height: 36, alignment: .bottomLeading)
+                }
+                Card(title: "Memory") {
+                    Text(Self.bytes(m.memoryUsed)).font(CoveType.figure(Tokens.Size.figure)).primaryText()
+                    Text("of \(Self.bytes(m.memoryTotal))").font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                    Spacer(minLength: 0)
+                    TideLine(level: m.memoryTotal > 0 ? m.memoryUsed / m.memoryTotal : 0, rows: 3,
+                             tint: m.memoryUsed / max(1, m.memoryTotal) > 0.85 ? Tokens.warn : Accent.now)
+                }
+            }
+            HStack(spacing: 12) {
+                Card(title: "Network") {
+                    HStack(spacing: 16) {
+                        Label(Self.bytes(m.down) + "/s", systemImage: "arrow.down").font(CoveType.figure(Tokens.Size.md)).primaryText()
+                        Label(Self.bytes(m.up) + "/s", systemImage: "arrow.up").font(CoveType.figure(Tokens.Size.md)).secondaryText()
+                    }
+                }
+                Card(title: "Disk") {
+                    Text("\(Self.bytes(m.diskFree)) free").font(CoveType.figure(Tokens.Size.md)).primaryText()
+                    TideLine(level: m.diskTotal > 0 ? 1 - m.diskFree / m.diskTotal : 0, rows: 2)
+                }
+            }
+            .frame(height: 78)
+        }
+    }
+
+    static func bytes(_ b: Double) -> String {
+        let f = ByteCountFormatter()
+        f.countStyle = .memory
+        f.allowsNonnumericFormatting = false
+        return f.string(fromByteCount: Int64(max(0, b)))
+    }
+}
+
+// MARK: AI usage
+
+/// Each AI plan's limits: how much is used and when it starts over.
+struct UsagePage: View {
+    @EnvironmentObject var model: IslandModel
+
+    var body: some View {
+        if !model.settings.usage {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("See your Claude and ChatGPT limits here").font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText()
+                Text("Glim reads them as Claude Code's /usage and Codex's /status do, with the sign-ins already on this Mac. macOS asks once before Glim reads Claude Code's.")
+                    .font(CoveType.ui(Tokens.Size.sm)).secondaryText().fixedSize(horizontal: false, vertical: true)
+                QuietButton(title: "Turn on", primary: true) { model.settings.usage = true }
+                Spacer(minLength: 0)
+            }
+        } else if model.aiUsage.providers.isEmpty {
+            Empty(text: "Sign in to Claude Code or Codex on this Mac to see your limits")
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(model.aiUsage.providers) { p in
+                    Card(title: [p.name, p.plan].filter { !$0.isEmpty }.joined(separator: " · ")) {
+                        ForEach(p.windows) { w in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(w.label).font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                                    Spacer()
+                                    Text("\(Int(w.percent.rounded()))%").font(CoveType.figure(Tokens.Size.sm))
+                                        .foregroundStyle(w.percent >= 95 ? Tokens.error : w.percent >= 80 ? Tokens.warn : Tokens.textPrimary)
+                                }
+                                TideLine(level: w.percent / 100, rows: 3, tint: w.percent >= 95 ? Tokens.error : w.percent >= 80 ? Tokens.warn : Accent.now)
+                                if let at = w.resetsAt {
+                                    Text("Resets " + at.formatted(.relative(presentation: .named))).font(CoveType.ui(Tokens.Size.xs)).mutedText()
+                                }
+                            }
+                        }
+                        if !p.note.isEmpty { Text(p.note).font(CoveType.ui(Tokens.Size.xs)).foregroundStyle(Tokens.warn) }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+    }
+}
