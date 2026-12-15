@@ -1,9 +1,6 @@
-// Static export for GitHub Pages: `npm run build` writes out/. NEXT_PUBLIC_BASE_PATH is /cove there.
-const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
-
+// The site is served by Vercel (glim-notch.vercel.app): pages are prerendered, and /api/numbers asks GitHub for
+// the download and star counts on the server, cached for ten minutes.
 export default {
-  output: 'export',
-  basePath: base,
   images: {unoptimized: true},
   trailingSlash: true,
   // The repo root has its own package.json (the GNOME extension's tests); the site is its own project.
