@@ -18,7 +18,7 @@ import {DOWNLOADS, REPO} from '@/lib/site';
 const MUSIC: Tab[] = [
   {label: 'Playing', steps: [
     {scene: {kind: 'closed', playing: true}, ms: 1400},
-    {scene: {kind: 'alert', icon: 'music', title: 'Low Tide', detail: 'Harbour Lights', pip: 'dance'}, ms: 2400},
+    {scene: {kind: 'alert', icon: 'music', title: 'The Feeling', detail: 'Steve Lacy', pip: 'dance'}, ms: 2400},
     {scene: {kind: 'open', page: 'music'}, ms: 0}]},
   {label: 'Lyrics', steps: [
     {scene: {kind: 'closed', playing: true}, ms: 1200},

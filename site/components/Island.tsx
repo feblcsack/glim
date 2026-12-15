@@ -6,6 +6,7 @@
 
 import type {ReactNode} from 'react';
 import {Glim, TideLine} from './Pixels';
+import {Cover} from './Cover';
 
 export type IslandScene =
   | {kind: 'closed'; playing?: boolean; timer?: string; time?: string}
@@ -96,23 +97,13 @@ function Row({children}: {children: ReactNode}) {
   return <div className="row">{children}</div>;
 }
 
-const COVER = (
-  <div className="cover" aria-hidden>
-    <svg viewBox="0 0 16 16" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#1A3B4A" />
-      <rect y="9" width="16" height="7" fill="#2E8F76" />
-      <rect y="11" width="16" height="5" fill="#5ED3B1" />
-      <rect x="10" y="3" width="3" height="3" fill="#E6B65C" />
-      <rect x="2" y="12" width="2" height="1" fill="#D7F3EA" /><rect x="7" y="13" width="3" height="1" fill="#D7F3EA" />
-    </svg>
-  </div>
-);
+const COVER = <Cover />;
 
 const PAGES: Record<Page, ReactNode> = {
   home: (
     <div className="grid3">
       <Card title="Playing">
-        <div className="media">{COVER}<div><b>Low Tide</b><small>Harbour Lights</small></div></div>
+        <div className="media">{COVER}<div><b>The Feeling</b><small>Steve Lacy</small></div></div>
         <TideLine level={0.42} live rows={2} />
       </Card>
       <Card title="Focus"><span className="figure big">18:24</span><TideLine level={0.26} live rows={2} /></Card>
@@ -123,8 +114,8 @@ const PAGES: Record<Page, ReactNode> = {
     <div className="music">
       <div className="cover big-cover">{COVER}</div>
       <div className="music-side">
-        <b className="title">Low Tide</b>
-        <small>Harbour Lights · Night Ferry</small>
+        <b className="title">The Feeling</b>
+        <small>Steve Lacy</small>
         <span className="spacer" />
         <TideLine level={0.38} live rows={3} />
         <div className="times figure"><span>1:24</span><span>3:41</span></div>
@@ -136,9 +127,9 @@ const PAGES: Record<Page, ReactNode> = {
     <div className="music">
       <div className="cover big-cover">{COVER}</div>
       <div className="music-side lyrics">
-        <small className="past">Lanterns on the water</small>
-        <b className="now">We drift where the harbour sleeps</b>
-        <small>Count the boats till morning</small>
+        <small className="past">Synced lyrics from LRCLIB</small>
+        <b className="now">The line that is playing is lit</b>
+        <small>and the next one waits below</small>
         <span className="spacer" />
         <TideLine level={0.55} live rows={3} />
       </div>

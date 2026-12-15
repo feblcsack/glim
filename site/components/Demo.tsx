@@ -6,6 +6,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {Eyes} from './Eyes';
+import {Cover} from './Cover';
 import {Glim, TideLine} from './Pixels';
 import './demo.css';
 
@@ -167,11 +168,11 @@ function Spark() {
 export function Music() {
   return (
     <div className="gm">
-      <div className="gm-cover" />
+      <Cover className="gm-cover" />
       <div className="gm-words">
-        <b>Slow Tide</b><span>Mira Okoye</span>
+        <b>The Feeling</b><span>Steve Lacy</span>
         <div className="gm-line"><TideLine level={0.4} live rows={2} cell={2} /></div>
-        <p className="gm-lyric"><s>The water keeps what it was told</s><br />and gives it back in the morning</p>
+        <p className="gm-lyric"><s>Synced lyrics come from LRCLIB</s><br />and the line that plays is lit</p>
       </div>
     </div>
   );

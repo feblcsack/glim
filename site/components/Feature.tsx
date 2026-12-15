@@ -88,7 +88,7 @@ export function Feature({id, label, title, children, tabs, flip = false, pos = '
         <Island scene={scene} scale={fit} onPage={setManual}
           onEnter={() => { if (played.kind !== 'open') setManual(firstOpen?.page ?? 'home'); }}
           onLeave={() => setManual(null)} />
-        <p className="stage-hint" aria-hidden>{manual ? 'Click the icons to move between pages' : 'Point at the notch'}</p>
+        <p className="stage-hint" aria-hidden>{manual ? 'Tap the icons to move between pages' : <><span className="hint-hover">Point at</span><span className="hint-touch">Tap</span> the notch</>}</p>
       </div>
     </section>
   );

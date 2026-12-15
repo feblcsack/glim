@@ -512,17 +512,11 @@ a.number:hover { background: var(--web-paper-sunk); }
   .studio { grid-template-columns: 1fr; gap: 40px; }
   .docs-body { grid-template-columns: 220px minmax(0, 1fr); }
   .docs-toc { display: none; }
-  .docs-home { grid-column: 2; }
   .doc-cards { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
   .hero h1 { font-size: 40px; }
   .number-grid, .doc-cards { grid-template-columns: 1fr; }
-  .docs-top { grid-template-columns: 1fr auto; }
-  .docs-search { display: none; }
-  .docs-body { grid-template-columns: 1fr; }
-  .docs-side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--web-line); grid-auto-flow: row; }
-  .docs-main { padding: 32px 20px 64px; }
   .hero-screen { min-height: 440px; }
 }
 
@@ -838,3 +832,41 @@ html, body { overflow-x: clip; }
   .cta .actions > a { flex: 1 1 100%; }
   .docs-top .docs-search { min-width: 0; }
 }
+
+/* Docs on a tablet and a phone: one column, the pages in a sheet under the bar, search as an icon. */
+.docs-burger, .docs-searchicon { display: none; }
+@media (max-width: 860px) {
+  .docs-top { grid-template-columns: 1fr auto; gap: 8px; height: 64px; padding: 0 16px; }
+  .docs-top .docs-search { display: none; }
+  .docs-links { gap: 8px; }
+  .docs-links > a:first-child { display: none; }
+  .docs-burger, .docs-searchicon { display: grid; place-items: center; }
+  .docs-searchicon svg { width: 17px; height: 17px; }
+  .docs-body { display: block; }
+  .docs-home, .docs-main { grid-column: auto; max-width: none; padding: 32px 20px 72px; }
+  .docs-main h1, .docs-home h1 { font-size: clamp(32px, 9vw, 44px); overflow-wrap: anywhere; }
+  .docs-side { position: fixed; inset: 64px 0 0; z-index: 25; height: auto; padding: 16px 20px 40px; background: rgba(7, 11, 13, .97); backdrop-filter: blur(18px); border: 0;
+    opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity 220ms var(--ease), transform 260ms var(--ease), visibility 0s 260ms; }
+  .docs-menu .docs-side { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .docs-menu { overflow: hidden; }
+  .docs-side a { padding: 10px 12px; font-size: 16px; }
+  .doc-cards { grid-template-columns: 1fr; margin-top: 32px; }
+  .pager { grid-template-columns: 1fr; }
+  .code pre { padding-right: 64px; }
+  .docs-main .actions .btn-quiet, .docs-main .actions .btn-primary { flex: 1 1 100%; }
+}
+.docs-top .docs-search span { white-space: nowrap; }
+
+/* Feature tabs: never wrap a label; scroll sideways if they don't fit. */
+.chips { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { white-space: nowrap; flex: none; }
+.chips-row { min-width: 0; }
+.chips-row .chips { flex: 0 1 auto; min-width: 0; }
+
+/* The cover, wherever it plays. */
+.gm-cover.cover { width: 120px; height: 120px; border-radius: 14px; background: none; box-shadow: 0 10px 30px -8px rgba(94,211,177,.35); }
+@media (max-width: 560px) { .gm-cover.cover { width: 84px; height: 84px; } }
+
+.hint-touch { display: none; }
+@media (hover: none) { .hint-hover { display: none; } .hint-touch { display: inline; } }

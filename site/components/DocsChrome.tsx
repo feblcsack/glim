@@ -13,7 +13,15 @@ import {SpecularButton} from './Specular';
 
 export function DocsTop() {
   const os = useOs();
+  const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  // On a phone the sidebar is a sheet under the bar; it closes when a page is chosen.
+  useEffect(() => { setMenu(false); }, [path]);
+  useEffect(() => {
+    document.body.classList.toggle('docs-menu', menu);
+    return () => document.body.classList.remove('docs-menu');
+  }, [menu]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(o => !o); }
@@ -26,12 +34,14 @@ export function DocsTop() {
     <>
       <header className="docs-top">
         <Link className="logo" href="/"><img src="/icon-64.png" width={24} height={24} alt="" />Glim <span className="docs-tag">Docs</span></Link>
-        <button className="docs-search" onClick={() => setOpen(true)}><Search />Search the docs<kbd>⌘K</kbd></button>
+        <button className="docs-search" onClick={() => setOpen(true)} aria-label="Search the docs"><Search /><span>Search the docs</span><kbd>⌘K</kbd></button>
         <nav className="docs-links">
           <a href={REPO}><GitHubMark />GitHub</a>
+          <button className="tb-burger docs-searchicon" aria-label="Search the docs" onClick={() => setOpen(true)}><Search /></button>
           <SpecularButton href={osHref(os)} className="tb-get" label={`Download Glim for ${OS_NAMES[os]}`}>
             <span className="btn-eyes"><Eyes cell={2} colour="#F2FAFB" glow={false} /></span><span className="tb-get-text">Download</span><OsMark os={os} size={15} />
           </SpecularButton>
+          <button className="tb-burger docs-burger" aria-label={menu ? 'Close the pages' : 'Open the pages'} aria-expanded={menu} onClick={() => setMenu(v => !v)}><i /><i /></button>
         </nav>
       </header>
       {open && <SearchDialog close={() => setOpen(false)} />}
