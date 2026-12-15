@@ -5,10 +5,14 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {DOCS, GROUPS} from '@/lib/docs';
-import {DOWNLOADS, REPO} from '@/lib/site';
+import {REPO} from '@/lib/site';
 import {GitHubMark} from './Hero';
+import {Eyes} from './Eyes';
+import {OsMark, OS_NAMES, osHref, useOs} from './Os';
+import {SpecularButton} from './Specular';
 
 export function DocsTop() {
+  const os = useOs();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -25,7 +29,9 @@ export function DocsTop() {
         <button className="docs-search" onClick={() => setOpen(true)}><Search />Search the docs<kbd>⌘K</kbd></button>
         <nav className="docs-links">
           <a href={REPO}><GitHubMark />GitHub</a>
-          <a className="btn-primary small" href={DOWNLOADS.macos}>Download</a>
+          <SpecularButton href={osHref(os)} className="tb-get" label={`Download Glim for ${OS_NAMES[os]}`}>
+            <span className="btn-eyes"><Eyes cell={2} colour="#F2FAFB" glow={false} /></span><span className="tb-get-text">Download</span><OsMark os={os} size={15} />
+          </SpecularButton>
         </nav>
       </header>
       {open && <SearchDialog close={() => setOpen(false)} />}

@@ -22,7 +22,18 @@ export function Feature({id, label, title, children, tabs, flip = false, pos = '
   const [run, setRun] = useState(0);
   const [seen, setSeen] = useState(false);
   const root = useRef<HTMLElement>(null);
+  const stageEl = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
   const reduced = useReducedMotion();
+
+  // The island is drawn at 600 px: on a narrow stage it shrinks to fit, whole, instead of being cut off.
+  useEffect(() => {
+    const el = stageEl.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setFit(Math.min(1, Math.max(0.4, (e.contentRect.width - 16) / 600))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Play only once the section is on screen, so each visitor sees the start of the story.
   useEffect(() => {
@@ -72,9 +83,9 @@ export function Feature({id, label, title, children, tabs, flip = false, pos = '
         </div>
         <button className="replay" onClick={() => setRun(r => r + 1)}><ReplayIcon />Replay</button>
       </div>
-      <div className="stage" style={{['--wall-pos' as string]: pos}}>
+      <div className="stage" ref={stageEl} style={{['--wall-pos' as string]: pos, height: Math.round(Math.max(250, 62 + 312 * fit))}}>
         <div className="stage-bar" aria-hidden><OsMark os="macos" /><b>Glim</b><span>File</span><span>Edit</span><span>View</span><span className="grow" /><span className="figure">Tue 15 Dec 9:41</span></div>
-        <Island scene={scene} onPage={setManual}
+        <Island scene={scene} scale={fit} onPage={setManual}
           onEnter={() => { if (played.kind !== 'open') setManual(firstOpen?.page ?? 'home'); }}
           onLeave={() => setManual(null)} />
         <p className="stage-hint" aria-hidden>{manual ? 'Click the icons to move between pages' : 'Point at the notch'}</p>

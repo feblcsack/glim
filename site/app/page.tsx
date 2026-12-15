@@ -228,7 +228,7 @@ export default function Home() {
         <div className="footer-top">
           <div className="footer-brand">
             <a className="logo" href="#top"><img src="/icon-64.png" width={24} height={24} alt="" />Glim</a>
-            <p>A jellyfish in your notch. Free software for Mac and Windows, made by <a href="https://github.com/feblcsack">Alfin</a>.</p>
+            <p>A jellyfish in your notch. Free software for Mac and Windows, by <a href="https://github.com/feblcsack">Alifian Abdiel</a>.</p>
           </div>
           <div className="footer-links">
             <div><b>Glim</b><a href="#music">Features</a><a href="#eyes">Eyes</a><a href="#faq">FAQ</a></div>
@@ -237,8 +237,8 @@ export default function Home() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Alfin and Glim contributors</span>
-          <span>Free software under the GPL-3.0</span>
+          <span>© 2026 Alifian Abdiel and Glim contributors</span>
+          <span className="made">Made with <i aria-label="love">❤️</i> from Universitas Indonesia</span>
           <a className="to-top" href="#top">Back to top <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg></a>
         </div>
         <div className="footer-mark" aria-hidden>Glim</div>

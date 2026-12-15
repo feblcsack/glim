@@ -2,6 +2,7 @@
 import type {Metadata, Viewport} from 'next';
 import localFont from 'next/font/local';
 import {Transition} from '@/components/Transition';
+import {Glass} from '@/components/Glass';
 import './tokens.css';
 import './globals.css';
 
@@ -22,7 +23,7 @@ export const viewport: Viewport = {themeColor: '#0B0F12'};
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html lang="en" className={`${geist.variable} ${mono.variable} ${pixel.variable}`}>
-      <body>{children}<Transition /></body>
+      <body>{children}<Transition /><Glass /></body>
     </html>
   );
 }

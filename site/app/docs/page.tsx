@@ -12,6 +12,7 @@ export default function DocsHome() {
       <div className="actions">
         <Link className="btn-primary" href="/docs/install/">Install Glim</Link>
         <a className="btn-quiet" href={DOWNLOADS.macos}>Download Glim.dmg</a>
+        <a className="btn-quiet" href={DOWNLOADS.windows}>Glim-Setup.exe</a>
       </div>
       <div className="doc-cards">
         {DOCS.map(d => (
