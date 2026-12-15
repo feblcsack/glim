@@ -1,0 +1,489 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Everything the island shows, in one place: the services, whether it is open and on which page, the alert
+// growing out of it, low tide and Pip's mood.
+
+import AppKit
+import Combine
+import SwiftUI
+
+struct IslandAlert: Equatable, Identifiable {
+    let id = UUID()
+    /// cove-core low_tide::Alert, for what breaks through at low tide.
+    let kind: String
+    let symbol: String
+    let title: String
+    var detail: String = ""
+    /// A level 0...1 shown as a tide line (volume, battery).
+    var level: Double?
+    var tone: Color = Tokens.textPrimary
+    var live = false
+    /// Glim brings this one herself, in this mood (care reminders, weather, greetings).
+    var glim: GlimMood?
+}
+
+final class IslandModel: ObservableObject {
+    let settings = Settings.shared
+    let nowPlaying = NowPlaying()
+    let lyrics = Lyrics()
+    let system = SystemState()
+    let timer = FocusTimer()
+    let todo = CoreList<TaskItem>("todo")
+    let reminders = CoreList<ReminderItem>("reminders")
+    let bottles = CoreList<BottleItem>("bottles")
+    let calendar = CalendarService()
+    let clipboard = ClipboardWatcher()
+    let agents = Agents()
+    let harbor = Harbor()
+    let assistant = Assistant()
+    let monitor = SystemMonitor()
+    let aiUsage = AIUsage()
+    let weather = WeatherService()
+    let quick = QuickTimer()
+    let stopwatch = Stopwatch()
+    let notes = NotesStore()
+    let habits = HabitsStore()
+    let theme = Theme.shared
+    private let care = CareService()
+    private let ambient = Ambient()
+
+    @Published var open = false
+    @Published var page: Page = .home
+    @Published private(set) var alert: IslandAlert?
+    @Published private(set) var lowTide = false
+    /// In low tide, the pointer at the top of the screen (or a file dragged there) brings the island back for a
+    /// while, so it stays reachable over fullscreen apps.
+    @Published var peeking = false
+    /// Low tide, unless you reached for the island.
+    var tideLow: Bool { lowTide && !peeking }
+    /// The shelf: what was dropped on the island, kept between launches.
+    @Published var tray: [URL] = Shelf.load() { didSet { Shelf.save(tray) } }
+    /// The mirror is showing (only while the island is open).
+    @Published var mirror = false
+    /// Something is being dragged over the island.
+    @Published var dropping = false
+    /// A bottle that washed up and is not read yet.
+    @Published var landed: BottleItem?
+    @Published var showingLyrics = true
+    /// The lyric being sung now, for the closed island; nil without synced lyrics or with the setting off.
+    @Published private(set) var lyricLine: String?
+    /// Keeps the island open while the pointer is away: typing, dragging a file, answering an agent.
+    @Published var holdOpen = false
+    /// When Cove started: Glim's swim is timed from it.
+    var born = Date()
+    /// The pointer has not moved for a while (Glance: Glim stops looking at it).
+    var pointerResting: Bool { Date().timeIntervalSince(pointerMoved) > 1.6 }
+    /// The pointer is close to the island (set by the window as it tracks the pointer).
+    @Published var pointerNear = false
+    /// A short answer to a pat, while it lasts.
+    @Published private(set) var pettedMood: GlimMood?
+    private var lastHello = Date.distantPast
+
+    /// The page last open in each group, so coming back to a group lands where you were.
+    private var lastPage: [PageGroup: Page] = [:]
+
+    func go(to page: Page) {
+        guard page != self.page else { return }
+        Sounds.play(.tap)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { self.page = page }
+        lastPage[PageGroup.of(page)] = page
+    }
+
+    func go(to group: PageGroup, sound: Sound = .tap) {
+        let on = group.pages.filter { settings.pages.contains($0) }
+        guard let target = lastPage[group].flatMap({ on.contains($0) ? $0 : nil }) ?? on.first, target != page else { return }
+        Sounds.play(sound)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { page = target }
+        lastPage[group] = target
+    }
+
+    /// Two fingers sideways: the next or the previous group, round the ends.
+    func swipe(_ step: Int) {
+        let groups = PageGroup.allCases.filter { g in g.pages.contains { settings.pages.contains($0) } }
+        guard groups.count > 1, let i = groups.firstIndex(of: PageGroup.of(page)) else { return }
+        go(to: groups[(i + step + groups.count) % groups.count], sound: .swipe)
+    }
+
+    /// Glim sits inside the closed island (Still, or Calm), rather than swimming round it.
+    var glimSits: Bool { settings.companion && (settings.glimMode == "still" || settings.calm) }
+
+    /// A pat: she answers with a happy face and a chirp, then goes back to what she was doing.
+    func pet() {
+        let mood = [GlimMood.love, .joy, .happy, .shy, .wink].randomElement()!
+        pettedMood = mood
+        Sounds.play(mood == .shy ? .pop : .happy)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+            if self?.pettedMood == mood { self?.pettedMood = nil }
+        }
+    }
+
+    /// The pointer came close or went away: in Still mode she notices, with a hello now and then.
+    func setPointerNear(_ near: Bool) {
+        guard near != pointerNear else { return }
+        pointerNear = near
+        if near, glimSits || settings.companion && settings.glimMode == "eyes", !open, Date().timeIntervalSince(lastHello) > 30 {
+            lastHello = .now
+            pettedMood = .happy
+            Sounds.play(.hello)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+                if self?.pettedMood == .happy { self?.pettedMood = nil }
+            }
+        }
+    }
+
+    private var bag = Set<AnyCancellable>()
+    private var alertTimer: Timer?
+    private var pip: (mood: String, since: Date)?
+
+    func start() {
+        CoveType.register()
+        nowPlaying.start()
+        system.start()
+        timer.start()
+        calendar.start()
+        clipboard.start()
+        agents.start()
+        assistant.detect()
+        if settings.harbor { harbor.start() }
+        weather.start()
+        care.start()
+
+        // Forward every service's changes, so views that read through the model redraw.
+        let services: [AnyPublisher<Void, Never>] = [
+            nowPlaying.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            lyrics.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            system.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            timer.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            todo.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            reminders.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            bottles.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            calendar.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            clipboard.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            agents.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            harbor.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            assistant.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            monitor.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            aiUsage.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            settings.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            weather.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            quick.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            stopwatch.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            notes.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            habits.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+            theme.objectWillChange.map { _ in }.eraseToAnyPublisher(),
+        ]
+        Publishers.MergeMany(services).receive(on: RunLoop.main)
+            .sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+
+        nowPlaying.$track.sink { [weak self] in self?.lyrics.load(for: $0) }.store(in: &bag)
+        // The accent follows the cover that is playing (when the setting says so).
+        nowPlaying.$track.map { $0?.artwork }.removeDuplicates { $0 === $1 }
+            .sink { [weak self] art in self?.theme.follow(artwork: art) }.store(in: &bag)
+        quick.$finished.compactMap { $0 }.sink { [weak self] done in
+            self?.say(done.goal.isEmpty ? "Time's up" : "Time's up: \(done.goal)", "That was a solid one", mood: .proud)
+        }.store(in: &bag)
+        care.onCare = { [weak self] title, detail, mood in self?.say(title, detail, mood: mood) }
+        weather.$rain.sink { [weak self] _ in DispatchQueue.main.async { self?.rainHeadsUp() } }.store(in: &bag)
+        weather.$now.sink { [weak self] _ in DispatchQueue.main.async { self?.heatHeadsUp() } }.store(in: &bag)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.greet()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.greet() }
+        system.$sight.sink { [weak self] in self?.updateTide(sight: $0) }.store(in: &bag)
+        agents.$asking.sink { [weak self] asking in
+            guard let self, let first = asking.last else { return }
+            self.show(IslandAlert(kind: "agent_asks", symbol: "terminal", title: "\(first.provider == "codex" ? "Codex" : "Claude Code") asks",
+                                  detail: first.tool + " · " + first.project, tone: Tokens.warn))
+        }.store(in: &bag)
+        timer.$view.sink { [weak self] view in
+            guard let self else { return }
+            self.ambient.set(self.settings.ambient, playing: view?.running == true && view?.phase == "focus")
+        }.store(in: &bag)
+
+        system.onAlert = { [weak self] kind in self?.systemAlert(kind) }
+        // The mirror closes with the island, so the camera never runs unseen.
+        $open.removeDuplicates().sink { [weak self] open in if !open { self?.mirror = false } }.store(in: &bag)
+        // The monitor samples only while its numbers are on screen; usage is asked as the page opens.
+        Publishers.CombineLatest($open, $page).sink { [weak self] open, page in
+            guard let self else { return }
+            self.monitor.sampling = open && (page == .system || page == .home && self.settings.pages.contains(.system))
+            if open && page == .usage { self.aiUsage.refresh(force: true) }
+        }.store(in: &bag)
+        settings.$usage.removeDuplicates().sink { [weak self] on in
+            DispatchQueue.main.async { on ? self?.aiUsage.start() : self?.aiUsage.stop() }
+        }.store(in: &bag)
+        aiUsage.onWarn = { [weak self] provider, window in
+            self?.show(IslandAlert(kind: "other", symbol: "gauge.with.dots.needle.67percent", title: "\(provider.name) at \(Int(window.percent))%",
+                                   detail: window.label + (window.resetsAt.map { " · resets " + $0.formatted(date: .omitted, time: .shortened) } ?? ""),
+                                   level: window.percent / 100, tone: window.percent >= 95 ? Tokens.error : Tokens.warn))
+        }
+        system.onAppChange = { [weak self] id, name in
+            self?.landBottles(["kind": "app", "id": id, "name": name, "now_ms": Core.nowMs])
+        }
+        system.onWifiChange = { [weak self] ssid in
+            self?.landBottles(["kind": "wifi", "ssid": ssid, "now_ms": Core.nowMs])
+        }
+        clipboard.onCopy = { [weak self] text in self?.harbor.share(clip: text) }
+        harbor.onClip = { [weak self] text, from in
+            self?.clipboard.copy(text, fromHarbor: true)
+            self?.show(IslandAlert(kind: "other", symbol: "doc.on.clipboard", title: "Copied on \(from)", detail: String(text.prefix(60))))
+        }
+        harbor.onFile = { [weak self] from, url in
+            self?.tray.insert(url, at: 0)
+            self?.show(IslandAlert(kind: "other", symbol: "tray.and.arrow.down", title: "From \(from)", detail: url.lastPathComponent))
+        }
+        assistant.onBottle = { [weak self] text, trigger in self?.throwBottle(text, trigger: trigger) }
+
+        Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.everyFewSeconds() }
+        Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.followLyrics() }
+        everyFewSeconds()
+    }
+
+    /// The assistant's face for what it is doing, as bot.js's forms.
+    var botExpression: BotExpression {
+        if !agents.asking.isEmpty { return .surprised }
+        switch assistant.step {
+        case .idle: return .attentive
+        case .thinking: return .curious
+        case .answer(_, let command): return command == nil ? .happy : .focused
+        case .ran(_, let ok): return ok ? .joy : .sad
+        case .failed: return .confused
+        }
+    }
+
+    /// Moves the closed island's lyric on as the song plays; publishes only when the line changes.
+    func followLyrics() {
+        var line: String?
+        if settings.closedLyrics, let track = nowPlaying.track, track.playing, let i = lyrics.current(at: track.position) {
+            let text = lyrics.lines[i].text.trimmingCharacters(in: .whitespaces)
+            line = text.isEmpty ? nil : text
+        }
+        if line != lyricLine { lyricLine = line }
+    }
+
+    // MARK: Alerts
+
+    func show(_ next: IslandAlert) {
+        if lowTide {
+            let through = (try? Core.call("low_tide.breaks_through", ["alert": next.kind, "sight": system.sight], as: Bool.self)) ?? false
+            guard through else { return }
+        }
+        if settings.doNotDisturb, !["call", "agent_asks", "battery_critical"].contains(next.kind) { return }
+        alert = next
+        alertTimer?.invalidate()
+        let stay: TimeInterval = next.kind == "agent_asks" ? 8 : 2.6
+        alertTimer = Timer.scheduledTimer(withTimeInterval: stay, repeats: false) { [weak self] _ in self?.alert = nil }
+    }
+
+    func dismissAlert() { alert = nil }
+
+    func setAlertForPreview(_ next: IslandAlert) { alert = next }
+
+    /// Sample data for `--snapshot`: a plausible afternoon.
+    func previewData() {
+        todo.run("add", ["title": "Record the Harbor demo"])
+        todo.run("add", ["title": "Reply to Rani about the icons"])
+        throwBottle("Export the app icons before standup", trigger: ["kind": "app", "app": "Figma"])
+        harbor.previewPeers()
+        weather.preview()
+        calendar.preview()
+        notes.add("Harbor demo\n- pair the two Macs\n- drop a file in the tray\n- copy on one, paste on the other")
+    }
+
+    private func systemAlert(_ kind: String) {
+        switch kind {
+        case "volume":
+            show(IslandAlert(kind: "volume", symbol: system.volume == 0 ? "speaker.slash" : "speaker.wave.2", title: "Volume", level: Double(system.volume)))
+        case "caps":
+            show(IslandAlert(kind: "caps_lock", symbol: "capslock", title: system.capsLock ? "Caps Lock on" : "Caps Lock off"))
+        case "charging":
+            show(IslandAlert(kind: "charging", symbol: "bolt", title: "Charging", detail: system.battery.map { "\($0)%" } ?? "",
+                             level: system.battery.map { Double($0) / 100 }, tone: Tokens.good, live: true))
+        case "unplugged":
+            show(IslandAlert(kind: "charging", symbol: "battery.50", title: "On battery", detail: system.battery.map { "\($0)%" } ?? ""))
+        case "battery-low":
+            let p = system.battery ?? 0
+            show(IslandAlert(kind: p <= 5 ? "battery_critical" : "other", symbol: "battery.25", title: "Battery low",
+                             detail: "\(p)% left", level: Double(p) / 100, tone: Tokens.error))
+        default: break
+        }
+    }
+
+    // MARK: Low tide
+
+    private func updateTide(sight: [String: Bool]) {
+        let low = (try? Core.call("low_tide.is_low", ["sight": sight, "rules": settings.lowTideRules], as: Bool.self)) ?? false
+        guard low != lowTide else { return }
+        lowTide = low
+        if low { open = false }
+    }
+
+    // MARK: Bottles and reminders
+
+    func throwBottle(_ text: String, trigger: [String: Any]) {
+        bottles.run("add", ["text": text, "trigger": trigger, "now": Core.nowMs])
+    }
+
+    private func landBottles(_ happening: [String: Any]) {
+        guard let ids = bottles.run("due", ["happening": happening]) as? [Any], !ids.isEmpty else { return }
+        let numbers = Set(ids.compactMap { ($0 as? NSNumber)?.uint64Value })
+        guard let first = bottles.items.first(where: { numbers.contains($0.id) }) else { return }
+        landed = first
+        show(IslandAlert(kind: "bottle", symbol: "envelope", title: "A bottle washed up", detail: first.text, tone: Tokens.info))
+    }
+
+    private func everyFewSeconds() {
+        landBottles(["kind": "tick", "now_ms": Core.nowMs])
+        for reminder in reminders.items where reminder.due_ms <= Core.nowMs {
+            show(IslandAlert(kind: "other", symbol: "bell", title: reminder.text, detail: "Reminder"))
+            reminders.run("dismiss", ["id": reminder.id])
+        }
+        if let meeting = calendar.upcoming(within: 5), alert == nil {
+            let minutes = max(1, Int(meeting.start.timeIntervalSinceNow / 60))
+            show(IslandAlert(kind: "meeting", symbol: "video", title: "\(meeting.title) in \(minutes) min", detail: meeting.link == nil ? "" : "Join"))
+        }
+    }
+
+    // MARK: Glim
+
+    /// What Glim feels now, most pressing first: an agent asking, then what you are doing, then the weather and
+    /// the hour, then one of her own moments.
+    func glimMood(at date: Date = .now) -> GlimMood {
+        if let pettedMood { return pettedMood }
+        if let alert, let mood = alert.glim { return mood }
+        if !agents.asking.isEmpty { return .surprised }
+        if let b = system.battery, b <= 10, !system.charging { return .worried }
+        if assistant.step == .thinking { return .curious }
+        if let done = [timer.finishedAt, agents.finishedAt, quick.finished?.at].compactMap({ $0 }).max(), date.timeIntervalSince(done) < 8 { return .cheer }
+        if landed != nil { return .curious }
+        if settings.doNotDisturb { return .asleep }
+        if timer.focusing || quick.running { return .focused }
+        if let weatherMood = weather.mood, [.storm, .rainy, .hot, .cold].contains(weatherMood) { return weatherMood }
+        if rainComing { return .rainy }
+        if let mood = glimActivity()?.mood { return mood }
+        if nowPlaying.track?.playing == true { return .dance }
+        if let weatherMood = weather.mood { return weatherMood }
+        let hour = Calendar.current.component(.hour, from: date)
+        if (1...5).contains(hour) { return .sleepy }
+        if !settings.calm, let moment = GlimMoments.now(energy: settings.energy, t: date.timeIntervalSinceReferenceDate) { return moment }
+        return .idle
+    }
+
+    /// Rain likely within the next two hours.
+    var rainComing: Bool {
+        weather.ahead.prefix(2).contains { $0.models > 0 && $0.wet * 2 >= $0.models }
+    }
+
+    /// What you are doing, or what is coming, as a little icon beside her eyes: an alert first, then the weather
+    /// worth a warning, then the app in front (a browser playing video counts as watching), music, the hour.
+    func glimActivity(at date: Date = .now) -> EyeActivity? {
+        if alert != nil || !agents.asking.isEmpty { return .alert }
+        if assistant.step == .thinking { return .think }
+        if let done = [timer.finishedAt, agents.finishedAt, quick.finished?.at].compactMap({ $0 }).max(), date.timeIntervalSince(done) < 8 { return .cheer }
+        if settings.eyeWeather {
+            if let m = weather.mood {
+                if m == .storm || m == .rainy { return .rain }
+                if m == .hot { return .hot }
+                if m == .cold { return .cold }
+            }
+            if rainComing { return .rain }
+        }
+        if calendar.events.contains(where: { $0.start <= date && $0.end > date && $0.link != nil }) { return .meeting }
+        let front = system.frontApp.id
+        if let a = EyeActivity.of(app: front), a != .music { return a }
+        if let track = nowPlaying.track, track.playing {
+            let player = track.app.lowercased()
+            if EyeActivity.browsers.contains(where: { player.contains($0) }) || EyeActivity.of(app: player) == .watch { return .watch }
+            return .music
+        }
+        if EyeActivity.browsers.contains(where: { front.lowercased().contains($0) }) { return nil }
+        let hour = Calendar.current.component(.hour, from: date)
+        if (0...4).contains(hour) { return .sleep }
+        return nil
+    }
+
+    /// Where Glim looks: toward the pointer when it is near (Watch) or just moved (Glance).
+    private var pointerMoved = Date.distantPast
+    private var lastPointer = CGPoint.zero
+
+    /// The window tells the model where the pointer went, so Glance knows when it stopped.
+    func notePointer() {
+        let p = NSEvent.mouseLocation
+        if hypot(p.x - lastPointer.x, p.y - lastPointer.y) > 4 { pointerMoved = .now; lastPointer = p }
+    }
+    func glimLook() -> CGPoint {
+        guard settings.cursor != "ignore", let screen = NSScreen.main else { return .zero }
+        let p = NSEvent.mouseLocation
+        if hypot(p.x - lastPointer.x, p.y - lastPointer.y) > 4 { pointerMoved = .now; lastPointer = p }
+        if settings.cursor == "glance", Date().timeIntervalSince(pointerMoved) > 1.6 { return .zero }
+        let dx = p.x - screen.frame.midX, dy = screen.frame.maxY - 20 - p.y
+        let x: CGFloat = abs(dx) < 60 ? 0 : dx > 0 ? 1 : -1
+        let y: CGFloat = dy > 160 ? 1 : 0
+        return CGPoint(x: x, y: y)
+    }
+
+    /// Glim says something in the island: a care reminder, the weather, a greeting.
+    func say(_ title: String, _ detail: String = "", mood: GlimMood = .happy) {
+        guard settings.speaksUp || mood == .proud else { return }
+        show(IslandAlert(kind: "glim", symbol: "sparkles", title: title, detail: detail, glim: mood))
+        GlimVoice.chirp([.sad, .worried, .storm].contains(mood) ? "sad" : "happy")
+    }
+
+    private var greeted: Date?
+    private func greet() {
+        guard settings.speaksUp, greeted.map({ Date().timeIntervalSince($0) > 3 * 3600 }) ?? true else { return }
+        greeted = .now
+        let hour = Calendar.current.component(.hour, from: .now)
+        let hello = hour < 5 ? "Still up?" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
+        let next = calendar.events.first { $0.start > .now && Calendar.current.isDateInToday($0.start) }
+        let detail = next.map { "\($0.title) at \($0.start.formatted(date: .omitted, time: .shortened))" }
+            ?? (weather.rainSummary.advice.isEmpty ? "Here is the day, ready when you are" : weather.rainSummary.advice)
+        say(hello, detail, mood: hour < 5 ? .sleepy : .happy)
+    }
+
+    /// A word when it gets very hot or cold out, once a day each.
+    private var heatWarned: (day: Int, kind: GlimMood)?
+    func heatHeadsUp() {
+        guard settings.eyeWeather, let mood = weather.mood, mood == .hot || mood == .cold, let now = weather.now else { return }
+        let day = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0
+        if let w = heatWarned, w.day == day, w.kind == mood { return }
+        heatWarned = (day, mood)
+        let t = "\(Int(now.feelsLike.rounded()))°"
+        if mood == .hot { say("It feels like \(t) out", "Drink some water, and keep to the shade", mood: .hot) }
+        else { say("It feels like \(t) out", "Take a warm layer", mood: .cold) }
+    }
+
+    private var rainWarnedFor: Date?
+    private func rainHeadsUp() {
+        guard let wet = weather.ahead.prefix(2).first(where: { $0.models > 0 && $0.wet * 2 >= $0.models }) else { return }
+        if let warned = rainWarnedFor, wet.time.timeIntervalSince(warned) < 4 * 3600 { return }
+        rainWarnedFor = wet.time
+        let summary = weather.rainSummary
+        say(summary.advice.isEmpty ? "Rain on the way" : summary.advice, summary.headline, mood: .rainy)
+    }
+
+    // MARK: Pip
+
+    struct Pose { let row: Int; let frame: Int }
+
+    func pipPose(at date: Date) -> Pose {
+        let finished = [timer.finishedAt, agents.finishedAt].compactMap { $0 }.max()
+        let hour = Calendar.current.component(.hour, from: date)
+        let scene: [String: Any] = [
+            "do_not_disturb": settings.doNotDisturb, "low_tide": lowTide,
+            "playing": nowPlaying.track?.playing == true, "focusing": timer.focusing,
+            "asked": !agents.asking.isEmpty, "bottle": landed != nil,
+            "finished_at_ms": finished.map { Int64($0.timeIntervalSince1970 * 1000) } ?? NSNull(), "hour": hour,
+        ]
+        let now = Int64(date.timeIntervalSince1970 * 1000)
+        // Ask for the mood first, then the frame for how long it has lasted.
+        struct Mood: Decodable { let mood: String; let row: Int; let frame: Int }
+        guard let mood = try? Core.call("companion.mood", ["scene": scene, "now": now, "elapsed": 0], as: Mood.self) else { return Pose(row: 0, frame: 0) }
+        if pip?.mood != mood.mood { pip = (mood.mood, date) }
+        let elapsed = Int64(date.timeIntervalSince(pip?.since ?? date) * 1000)
+        let framed = (try? Core.call("companion.mood", ["scene": scene, "now": now, "elapsed": elapsed], as: Mood.self)) ?? mood
+        return Pose(row: framed.row, frame: framed.frame)
+    }
+
+    // MARK: Files tray
+
+}

@@ -1,0 +1,18 @@
+[package]
+name = "cove-ffi"
+description = "Cove's shared core for the macOS app: one C function taking and giving JSON"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+cove-core.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+base64 = "0.22"

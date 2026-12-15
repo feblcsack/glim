@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=io.github.feblcsack.cove.Daemon
+Exec=@BINDIR@/coved
+SystemdService=coved.service

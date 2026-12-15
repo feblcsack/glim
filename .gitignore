@@ -1,0 +1,16 @@
+/target
+gnome-extension/schemas/gschemas.compiled
+/dist
+/node_modules
+
+# Concept art made with design/glim-concept.mjs: references, not shipped
+design/concepts/
+.DS_Store
+node_modules/
+site/out/
+site/.next/
+site/.vercel/
+.vercel/
+macos/.build/
+.env
+.env.*

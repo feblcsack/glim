@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Settings after Lumi's: the closed pill, how the island behaves, and Glim's eyes.
+
+import SwiftUI
+
+struct PillSettings: View {
+    @ObservedObject var settings = Settings.shared
+
+    var body: some View {
+        Form {
+            Section("In the closed island") {
+                Picker("Shows", selection: $settings.pillInfo) {
+                    Text("The time").tag("time")
+                    Text("Day and time").tag("timeDate")
+                    Text("The weather").tag("weather")
+                    Text("Battery").tag("battery")
+                    Text("Nothing").tag("none")
+                }
+                Toggle("What's playing: cover and equalizer", isOn: $settings.pillMusic)
+                Toggle("A running timer counts down in it", isOn: $settings.pillTimer)
+                Toggle("The line being sung, under it", isOn: $settings.closedLyrics)
+            }
+            Section {
+                Picker("Width", selection: $settings.pillWidth) {
+                    Text("Compact").tag("compact"); Text("Regular").tag("regular"); Text("Wide").tag("wide")
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Size")
+            } footer: {
+                Text("On a Mac with a camera notch the island wraps the notch, so its width follows the notch.")
+            }
+            Section("Equalizer") {
+                Picker("Style", selection: $settings.equalizer) {
+                    Text("Bars").tag("bars"); Text("Wave").tag("wave"); Text("Pixels").tag("pixels")
+                }
+                .pickerStyle(.segmented)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+struct BehaviourSettings: View {
+    @ObservedObject var settings = Settings.shared
+
+    var body: some View {
+        Form {
+            Section("Opening") {
+                Picker("Opens", selection: $settings.openOn) {
+                    Text("When the pointer rests on it").tag("hover")
+                    Text("Only when clicked").tag("click")
+                }
+                .pickerStyle(.radioGroup)
+                if settings.openOn == "hover" {
+                    Picker("Wait before opening", selection: $settings.hoverDelay) {
+                        Text("Hardly").tag(0.08); Text("A moment").tag(0.18); Text("A while").tag(0.4)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Picker("Wait before closing", selection: $settings.closeDelay) {
+                    Text("Hardly").tag(0.15); Text("A moment").tag(0.35); Text("A while").tag(0.9)
+                }
+                .pickerStyle(.segmented)
+                Toggle("A tap on the trackpad as it opens and when a swipe lands", isOn: $settings.haptics)
+                Text("Two fingers sideways on the open island move between groups. Two fingers down on the closed island open it.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Section("Sound") {
+                Toggle("Sounds: taps, typing, swipes, opening and Glim's chirps", isOn: $settings.sounds)
+                if settings.sounds {
+                    HStack {
+                        Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                        Slider(value: $settings.soundVolume, in: 0.05...1) { editing in if !editing { Sounds.play(.hello) } }
+                        Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Section("Shelf and mirror") {
+                Toggle("Keep a copy of files dropped on the island", isOn: $settings.shelfCopy)
+                Text(settings.shelfCopy ? "They stay on the shelf even if the original is moved or deleted. Removing one puts Glim's copy in the Trash."
+                                        : "Glim keeps a link: nothing is copied, and a file that moves leaves the shelf.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Toggle("Mirror button in the open island", isOn: $settings.mirrorButton)
+            }
+            Section {
+                Toggle("Save battery: Glim moves less on battery and only shows her eyes in Low Power Mode", isOn: $settings.batterySaver)
+                Toggle("Rest when you are away: after two minutes she dozes and nothing moves", isOn: $settings.restWhenIdle)
+                Toggle("Calm: no moving glow, no swimming", isOn: $settings.calm)
+            } header: {
+                Text("Battery")
+            } footer: {
+                Text("Glim follows the pointer only when it moves, and its timers run only while something counts.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// Glim's eyes: shape, colours, size and what they do, with a live preview.
+struct EyeSettings: View {
+    @ObservedObject var settings = Settings.shared
+    @State private var mood: GlimMood = .idle
+    @State private var activity: EyeActivity? = .code
+
+    var body: some View {
+        Section("Her eyes") {
+            HStack(spacing: 16) {
+                EyesPreview(mood: settings.eyeMoods ? mood : .idle, activity: settings.eyeActivity ? activity : nil, cell: CGFloat(settings.eyeCell) * 1.6)
+                    .frame(width: 150, height: 64)
+                    .background(Color.black, in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 6) {
+                    Picker("Mood", selection: $mood) {
+                        ForEach(EyeMoods.all) { Text($0.label).tag($0) }
+                    }
+                    Picker("Doing", selection: $activity) {
+                        Text("Nothing").tag(EyeActivity?.none)
+                        ForEach(EyeActivity.allCases, id: \.self) { Text($0.label).tag(EyeActivity?.some($0)) }
+                    }
+                }
+            }
+            Picker("Shape", selection: $settings.eyeShape) {
+                ForEach(EyeMoods.shapes, id: \.0) { Text($0.1).tag($0.0) }
+            }
+            Picker("Colour", selection: $settings.eyeColor) {
+                Text("Her mood").tag("mood"); Text("Accent").tag("accent"); Text("White").tag("white")
+                Text("Aqua").tag("aqua"); Text("Pink").tag("pink"); Text("Gold").tag("gold"); Text("My own").tag("custom")
+            }
+            if settings.eyeColor == "custom" {
+                ColorPicker("Eye colour", selection: Binding(get: { Color(hex: settings.eyeHex.isEmpty ? "#5ED3B1" : settings.eyeHex) },
+                                                              set: { settings.eyeHex = $0.hexString }), supportsOpacity: false)
+            }
+            if settings.eyeShape == "round" || settings.eyeShape == "cat" {
+                ColorPicker("Pupil", selection: Binding(get: { Color(hex: settings.pupilHex.isEmpty ? "#0B1418" : settings.pupilHex) },
+                                                        set: { settings.pupilHex = $0.hexString }), supportsOpacity: false)
+            }
+            LabeledContent("Pixel size") { Slider(value: $settings.eyeCell, in: 1.5...3, step: 0.5) }
+            LabeledContent("Space between") { Slider(value: $settings.eyeGap, in: 2...8, step: 1) }
+            LabeledContent("Follow the pointer") { Slider(value: $settings.eyeLook, in: 0...2, step: 1) }
+            Toggle("Shine", isOn: $settings.eyeShine)
+            Toggle("Glow", isOn: $settings.eyeGlow)
+            Toggle("Blink", isOn: $settings.eyeBlink)
+            Toggle("Brows when she feels something", isOn: $settings.eyeBrows)
+            Toggle("Show her mood: smile, squint, droop", isOn: $settings.eyeMoods)
+            Toggle("Show what you are doing: chatting, coding, watching", isOn: $settings.eyeActivity)
+            Toggle("Warn about rain, heat and cold", isOn: $settings.eyeWeather)
+        }
+    }
+}
+
+enum EyeMoods {
+    static let all: [GlimMood] = [.idle, .happy, .wink, .love, .sleepy, .asleep, .surprised, .focused, .curious, .sad, .worried, .dizzy, .hot, .cold, .rainy]
+    static let shapes: [(String, String)] = [("pill", "Jelly"), ("round", "Fish"), ("dot", "Minimal"), ("square", "Block"),
+                                             ("cat", "Cat"), ("heart", "Heart"), ("star", "Star"), ("ring", "Ring")]
+}
+
+extension Color {
+    /// #RRGGBB, for keeping a picked colour in the settings.
+    var hexString: String {
+        let c = NSColor(self).usingColorSpace(.sRGB) ?? .white
+        return String(format: "#%02X%02X%02X", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
+    }
+}

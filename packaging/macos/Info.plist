@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Glim</string>
+    <key>CFBundleDisplayName</key><string>Glim</string>
+    <key>CFBundleIdentifier</key><string>io.github.feblcsack.glim</string>
+    <key>CFBundleExecutable</key><string>Glim</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+    <key>CFBundleVersion</key><string>@VERSION@</string>
+    <key>CFBundleIconFile</key><string>Glim</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>LSUIElement</key><true/>
+    <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+    <key>NSHumanReadableCopyright</key><string>Free software under the GPL-3.0-or-later. Based on Isle by zickrian.</string>
+    <key>NSAppleEventsUsageDescription</key><string>Glim asks Music and Spotify what is playing, and sends play, pause and skip to them.</string>
+    <key>NSCalendarsUsageDescription</key><string>Glim shows today's events and a Join button before a meeting.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>Glim shows today's events and a Join button before a meeting.</string>
+    <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>Glim adds the events you type in the island to your calendar.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Glim shows a small mirror in the island when you tap the mirror button. Nothing is recorded or sent anywhere.</string>
+    <key>NSRemindersUsageDescription</key><string>Glim shows what is due this week from Reminders, and ticks it off when you do.</string>
+    <key>NSRemindersFullAccessUsageDescription</key><string>Glim shows what is due this week from Reminders, and ticks it off when you do.</string>
+    <key>NSLocationUsageDescription</key><string>Glim shows the weather where you are. Your location stays on this Mac; only rough coordinates go to Open-Meteo.</string>
+    <key>NSLocationWhenInUseUsageDescription</key><string>Glim shows the weather where you are. Your location stays on this Mac; only rough coordinates go to Open-Meteo.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Harbor finds Glim on your other computers on this network to share the clipboard and files.</string>
+    <key>NSBonjourServices</key>
+    <array><string>_cove-harbor._tcp</string></array>
+</dict>
+</plist>

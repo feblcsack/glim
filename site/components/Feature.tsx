@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+'use client';
+
+// A feature section in seelumi's shape: a small label, a headline, a paragraph, tab chips with prev/next and replay,
+// and the island playing that tab's steps on a stage beside it.
+
+import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {Island, type IslandScene} from './Island';
+import {useReducedMotion} from './Pixels';
+
+export type Step = {scene: IslandScene; ms: number};
+export type Tab = {label: string; steps: Step[]};
+
+export function Feature({id, label, title, children, tabs, flip = false}: {
+  id?: string; label: string; title: ReactNode; children: ReactNode; tabs: Tab[]; flip?: boolean;
+}) {
+  const [tab, setTab] = useState(0);
+  const [step, setStep] = useState(0);
+  const [run, setRun] = useState(0);
+  const [seen, setSeen] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+
+  // Play only once the section is on screen, so each visitor sees the start of the story.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), {threshold: 0.35});
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const steps = tabs[tab].steps;
+    if (!seen) return;
+    if (reduced) { setStep(steps.length - 1); return; }
+    setStep(0);
+    let i = 0;
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      if (i >= steps.length - 1) return;
+      t = setTimeout(() => { i += 1; setStep(i); next(); }, steps[i].ms);
+    };
+    next();
+    return () => clearTimeout(t);
+  }, [tab, run, seen, reduced, tabs]);
+
+  const go = (n: number) => { setTab((n + tabs.length) % tabs.length); setStep(0); setRun(r => r + 1); };
+  // Switching tabs renders once before the effect resets the step, so keep it inside this tab's steps.
+  const steps = tabs[tab].steps;
+  const scene = steps[seen ? Math.min(step, steps.length - 1) : 0].scene;
+
+  return (
+    <section id={id} ref={root} className={`feature ${flip ? 'flip' : ''}`}>
+      <div className="feature-words">
+        <p className="label">{label}</p>
+        <h3>{title}</h3>
+        <p className="lede">{children}</p>
+        <div className="chips-row">
+          <button className="round" onClick={() => go(tab - 1)} aria-label="Previous"><Chevron dir="left" /></button>
+          <div className="chips" role="tablist">
+            {tabs.map((t, i) => (
+              <button key={t.label} role="tab" aria-selected={i === tab} className={i === tab ? 'on' : ''} onClick={() => go(i)}>{t.label}</button>
+            ))}
+          </div>
+          <button className="round" onClick={() => go(tab + 1)} aria-label="Next"><Chevron dir="right" /></button>
+        </div>
+        <button className="replay" onClick={() => setRun(r => r + 1)}><ReplayIcon />Replay</button>
+      </div>
+      <div className="stage">
+        <Island scene={scene} />
+      </div>
+    </section>
+  );
+}
+
+function Chevron({dir}: {dir: 'left' | 'right'}) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={dir === 'left' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
+    </svg>
+  );
+}
+
+function ReplayIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+    </svg>
+  );
+}

@@ -1,0 +1,48 @@
+# Maintainer: feblcsack <feblcsack@users.noreply.github.com>
+# Cove from its release tarball, with the programs GitHub Actions built. After a release,
+# `./update.sh <version>` sets the version and checksum here and in .SRCINFO.
+
+pkgname=cove-bin
+pkgver=1.8.2
+pkgrel=1
+pkgdesc='A notch-style island for the GNOME Shell top bar: music with synced lyrics, calls, a focus timer, a calendar, a file shelf, app usage and a voice assistant'
+arch=('x86_64')
+url='https://github.com/feblcsack/glim'
+license=('GPL-3.0-or-later' 'OFL-1.1')
+depends=('gnome-shell>=1:46' 'dconf' 'gtk4' 'glib2' 'pango' 'gdk-pixbuf2' 'gcc-libs' 'glibc' 'bash')
+optdepends=('vulkan-icd-loader: speech recognition on the graphics card, else on the processor')
+provides=('cove')
+conflicts=('cove')
+options=('!strip' '!debug')
+install=cove-bin.install
+source_x86_64=("https://github.com/feblcsack/glim/releases/download/v$pkgver/cove-$pkgver-$CARCH-linux.tar.gz")
+sha256sums_x86_64=('76a072b8d5b33abc213d65ad0a407785362f93e1e0c109dfc8518bc5fd5fd870')
+
+package() {
+  cd "cove-$pkgver-$CARCH-linux"
+  local uuid=cove@feblcsack.github.io
+
+  install -Dm755 -t "$pkgdir/usr/bin" bin/coved bin/cove-shelf bin/cove-whisper scripts/cove-charge-limit
+  install -Dm755 scripts/setup-voice.sh "$pkgdir/usr/bin/cove-setup-voice"
+
+  local ext="$pkgdir/usr/share/gnome-shell/extensions/$uuid"
+  install -d "$ext"
+  cp -r --no-preserve=ownership gnome-extension/. "$ext/"
+  # The settings schema goes where the system compiles it; the extension then finds it there.
+  install -Dm644 -t "$pkgdir/usr/share/glib-2.0/schemas" "$ext"/schemas/*.gschema.xml
+  rm -r "$ext/schemas"
+  chmod -R u=rwX,go=rX "$ext"
+
+  local service
+  for service in io.github.feblcsack.cove.Daemon.service io.github.feblcsack.cove.ShelfWindow.service coved.service; do
+    sed -e 's|@BINDIR@|/usr/bin|' -e 's|file://%h/.local/share/doc/cove|file:///usr/share/doc/cove|' \
+      "data/$service" > "$srcdir/$service"
+  done
+  install -Dm644 -t "$pkgdir/usr/share/dbus-1/services" \
+    "$srcdir/io.github.feblcsack.cove.Daemon.service" "$srcdir/io.github.feblcsack.cove.ShelfWindow.service"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$srcdir/coved.service"
+
+  install -Dm644 -t "$pkgdir/usr/share/fonts/cove" data/fonts/Geist-*.ttf data/fonts/GeistMono-Regular.ttf data/fonts/DepartureMono-Regular.otf
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE data/fonts/Geist-OFL.txt data/fonts/DepartureMono-LICENSE.txt
+  install -Dm644 -t "$pkgdir/usr/share/doc/cove" README.md CHANGELOG.md
+}
