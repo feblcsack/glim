@@ -6,6 +6,15 @@ import AppKit
 import Combine
 import SwiftUI
 
+/// One line of the "while you were away" card.
+struct DigestLine: Equatable, Identifiable {
+    let id = UUID()
+    let symbol: String
+    let text: String
+    var detail = ""
+    var tone: Color = Tokens.textSecondary
+}
+
 struct IslandAlert: Equatable, Identifiable {
     let id = UUID()
     /// cove-core low_tide::Alert, for what breaks through at low tide.
@@ -33,6 +42,8 @@ struct IslandAlert: Equatable, Identifiable {
     var ring = ""
     /// Which kind of reminder it is ("care", "calendar", "reminders", "bottles", "timer"), for its wide card's switch.
     var group = ""
+    /// For the "while you were away" card: what was missed, what is next and what to do.
+    var lines: [DigestLine] = []
 }
 
 final class IslandModel: ObservableObject {
@@ -220,10 +231,20 @@ final class IslandModel: ObservableObject {
         }.store(in: &bag)
         settings.$glimNotifications.removeDuplicates().sink { [weak self] _ in DispatchQueue.main.async { self?.notifications.apply() } }.store(in: &bag)
         weather.$now.sink { [weak self] _ in DispatchQueue.main.async { self?.heatHeadsUp() } }.store(in: &bag)
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.greet()
+        let ws = NSWorkspace.shared.notificationCenter
+        ws.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.holdTicks = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.comeBack() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.greet() }
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.markActive(force: true) }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.markActive(force: true)
+        }
+        // On launch too: what happened while Glim was closed.
+        holdTicks = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in self?.comeBack() }
         system.$sight.sink { [weak self] in self?.updateTide(sight: $0) }.store(in: &bag)
         agents.$asking.sink { [weak self] asking in
             guard let self, let first = asking.last else { return }
@@ -413,6 +434,9 @@ final class IslandModel: ObservableObject {
     }
 
     private func everyFewSeconds() {
+        markActive()
+        // Just back from sleep or a launch: the card for what was missed comes first, and it holds the rest.
+        if holdTicks { return }
         landBottles(["kind": "tick", "now_ms": Core.nowMs])
         for reminder in reminders.items where reminder.due_ms <= Core.nowMs {
             show(IslandAlert(kind: "reminder", symbol: "bell", title: reminder.text, detail: "Reminder · " + Date(timeIntervalSince1970: Double(reminder.due_ms) / 1000).formatted(date: .omitted, time: .shortened),
@@ -522,7 +546,9 @@ final class IslandModel: ObservableObject {
     private func checkLeads() {
         let now = Date()
         for e in calendar.events where !e.allDay && e.start > now {
-            let leads = calendar.style.leads?[e.id] ?? remind.prefs.leads
+            // A deadline is also told at its moment.
+            let isDeadline = calendar.category(for: e).id == "deadline"
+            let leads = (calendar.style.leads?[e.id] ?? remind.prefs.leads) + (isDeadline ? [0] : [])
             for lead in leads {
                 let at = e.start.addingTimeInterval(-Double(lead) * 60)
                 guard now >= at else { continue }
@@ -533,6 +559,20 @@ final class IslandModel: ObservableObject {
                 show(IslandAlert(kind: "reminder", symbol: "calendar", title: e.title, detail: "Starts \(left) · " + e.start.formatted(date: .omitted, time: .shortened)
                                  + (e.location.isEmpty ? "" : " · " + e.location), glim: .surprised, big: true,
                                  snoozeText: "\(e.title) at " + e.start.formatted(date: .omitted, time: .shortened), stay: Double(remind.prefs.stay), ring: "reminder", group: "calendar"))
+            }
+        }
+        // To-dos in Apple Reminders with a due date.
+        for item in calendar.due {
+            for lead in remind.prefs.leads + [0] {
+                let at = item.due.addingTimeInterval(-Double(lead) * 60)
+                guard now >= at else { continue }
+                let key = "due|\(item.id)|\(Int(item.due.timeIntervalSince1970))|\(lead)"
+                guard remind.claim(key) else { continue }
+                if now.timeIntervalSince(item.due) > 30 * 60 { continue }
+                let detail = lead == 0 ? (now > item.due ? "Overdue since " : "Due ") + item.due.formatted(date: .omitted, time: .shortened)
+                    : "Due \(Lead.phrase(lead)) · " + item.due.formatted(date: .omitted, time: .shortened)
+                show(IslandAlert(kind: "reminder", symbol: "checklist", title: item.title, detail: detail, glim: lead == 0 ? .worried : .curious, big: true,
+                                 snoozeText: item.title, stay: Double(remind.prefs.stay), ring: lead == 0 ? "warning" : "reminder", group: "calendar"))
             }
         }
         for t in todo.items where !t.done {
@@ -551,6 +591,93 @@ final class IslandModel: ObservableObject {
                                  snoozeText: t.title, stay: Double(remind.prefs.stay), ring: lead == 0 ? "warning" : "reminder", group: "calendar"))
             }
         }
+    }
+
+    // MARK: While you were away
+
+    private var holdTicks = false
+    private var lastMarked = Date.distantPast
+
+    /// Remembers when Glim last saw you at the Mac, so the next launch or wake knows how long it was.
+    func markActive(force: Bool = false) {
+        guard force || Date().timeIntervalSince(lastMarked) > 30 else { return }
+        lastMarked = .now
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastActive")
+    }
+
+    /// Back from a launch or from sleep: a card with what was missed, what is next and what to do, or a plain hello.
+    private func comeBack() {
+        defer { holdTicks = false; markActive(force: true) }
+        let saved = UserDefaults.standard.double(forKey: "lastActive")
+        guard saved > 0, settings.speaksUp else { greet(); return }
+        let last = Date(timeIntervalSince1970: saved)
+        let away = Date().timeIntervalSince(last)
+        let lines = away < 150 ? [] : awayLines(since: last)
+        guard !lines.isEmpty else { greet(); return }
+        greeted = .now
+        let spent = away >= 3600 ? "\(Int(away / 3600)) h" + (Int(away / 60) % 60 > 4 ? " \(Int(away / 60) % 60) min" : "") : "\(max(1, Int(away / 60))) min"
+        let hello = Calendar.current.component(.hour, from: .now) < 12 ? "Good morning" : "Welcome back"
+        show(IslandAlert(kind: "digest", symbol: "sparkles", title: hello, detail: "You were away \(spent)", glim: .curious, big: true,
+                         stay: 40, lines: lines))
+        Sounds.play(.hello)
+    }
+
+    /// What happened since `last`, and what is coming: the first line is what to do now.
+    private func awayLines(since last: Date) -> [DigestLine] {
+        let now = Date()
+        let cal = Calendar.current
+        func clock(_ d: Date) -> String { d.formatted(date: cal.isDateInToday(d) ? .omitted : .abbreviated, time: .shortened) }
+        func inMinutes(_ d: Date) -> String {
+            let m = max(1, Int(d.timeIntervalSince(now) / 60))
+            return m >= 60 ? "in \(m / 60) h" + (m % 60 > 5 ? " \(m % 60) min" : "") : "in \(m) min"
+        }
+        var next: [DigestLine] = [], late: [DigestLine] = [], missed: [DigestLine] = [], rest: [DigestLine] = []
+        let warn = Tokens.warn, bad = Tokens.error
+        // Coming up within the next 90 minutes.
+        for e in calendar.span where !e.allDay && e.start > now && e.start.timeIntervalSince(now) < 90 * 60 {
+            next.append(DigestLine(symbol: "calendar", text: e.title, detail: "Starts \(inMinutes(e.start)) · " + clock(e.start), tone: Accent.now))
+        }
+        let all = marks
+        for m in all where m.end >= now && m.end.timeIntervalSince(now) < 3 * 3600 && m.kind != .todo {
+            next.append(DigestLine(symbol: "flag.fill", text: m.title, detail: "\(m.kindName) due \(inMinutes(m.end)) · " + clock(m.end), tone: warn))
+        }
+        // Overdue and not done.
+        for m in all where m.end < now && m.kind != .todo {
+            late.append(DigestLine(symbol: "exclamationmark.circle.fill", text: m.title, detail: "\(m.kindName) was due " + clock(m.end), tone: bad))
+        }
+        // Events that came and went while away.
+        for e in calendar.span where !e.allDay && e.end > last && e.end <= now && e.start >= last.addingTimeInterval(-3600) {
+            let isDeadline = calendar.category(for: e).id == "deadline"
+            missed.append(DigestLine(symbol: "calendar.badge.clock", text: e.title,
+                                     detail: (isDeadline ? "Deadline passed " : "Missed · ") + clock(e.start), tone: warn))
+        }
+        // Reminders that fell due.
+        for r in reminders.items where r.due_ms <= Core.nowMs {
+            missed.append(DigestLine(symbol: "bell.fill", text: r.text, detail: "Reminder · " + clock(Date(timeIntervalSince1970: Double(r.due_ms) / 1000)), tone: warn))
+            reminders.run("dismiss", ["id": r.id])
+        }
+        // What arrived.
+        let fresh = notifications.items.filter { $0.date > last && !NotificationMute.shared.isMuted($0) }
+        if !fresh.isEmpty {
+            let apps = Array(Set(fresh.map(\.app))).sorted().prefix(3).joined(separator: ", ")
+            let mail = fresh.filter(\.isMail).count
+            rest.append(DigestLine(symbol: "bell", text: "\(fresh.count) new notification\(fresh.count == 1 ? "" : "s")",
+                                   detail: apps + (mail > 0 ? " · \(mail) email" : "")))
+        }
+        let open = todo.items.filter { !$0.done }.count
+        if open > 0 { rest.append(DigestLine(symbol: "checklist", text: "\(open) to-do\(open == 1 ? "" : "s") open")) }
+
+        var lines: [DigestLine] = []
+        // What to do now: the first thing that is late, else the next thing coming.
+        if let first = late.first {
+            lines.append(DigestLine(symbol: "arrow.right.circle.fill", text: "Start with: " + first.text, detail: first.detail, tone: Accent.now))
+            late.removeFirst()
+        } else if let first = next.first {
+            lines.append(DigestLine(symbol: "arrow.right.circle.fill", text: "Next: " + first.text, detail: first.detail, tone: Accent.now))
+            next.removeFirst()
+        }
+        lines += next + late + missed + rest
+        return Array(lines.prefix(6))
     }
 
     private var greeted: Date?

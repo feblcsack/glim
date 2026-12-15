@@ -91,6 +91,8 @@ struct TaskMeta: Codable, Equatable {
     var since: Date?
     /// A to-do planned for a day (no time), so the Calendar shows it there.
     var day: Date?
+    /// "deadline" for something added as a deadline that could not go to a calendar: it is shown as one.
+    var kind: String?
 }
 
 /// What a task carries besides its title: the core's list has none of it, so it is kept beside it, by task id.
@@ -107,7 +109,7 @@ final class TaskMetaStore: ObservableObject {
         change(&m)
         if m.deadline != nil, m.since == nil { m.since = .now }
         if m.deadline == nil { m.since = nil }
-        all[id] = (m.deadline == nil && m.priority == 0 && m.leads == nil && m.day == nil) ? nil : m
+        all[id] = (m.deadline == nil && m.priority == 0 && m.leads == nil && m.day == nil && m.kind == nil) ? nil : m
         save()
     }
 

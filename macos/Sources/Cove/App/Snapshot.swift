@@ -44,6 +44,13 @@ enum Snapshot {
             ("alert-glim", { $0.preview(alert: IslandAlert(kind: "glim", symbol: "sparkles", title: "Bring an umbrella", detail: "Moderate rain likely from 20:00 (4 of 6 forecasts)", glim: .rainy)) }),
             ("open-music", { $0.previewSong(); $0.open = true; $0.page = .music }),
             ("closed-lyrics", { $0.previewSong(); $0.followLyrics() }),
+            ("alert-digest", { $0.preview(alert: IslandAlert(kind: "digest", symbol: "sparkles", title: "Welcome back", detail: "You were away 2 h 10 min", glim: .curious, big: true, lines: [
+                DigestLine(symbol: "arrow.right.circle.fill", text: "Start with: Send the invoice", detail: "Deadline was due 17:00", tone: Accent.now),
+                DigestLine(symbol: "calendar", text: "Design review", detail: "Starts in 12 min · 10:00", tone: Accent.now),
+                DigestLine(symbol: "calendar.badge.clock", text: "Standup", detail: "Missed · 09:00", tone: Tokens.warn),
+                DigestLine(symbol: "bell", text: "5 new notifications", detail: "Mail, WhatsApp · 2 email"),
+                DigestLine(symbol: "checklist", text: "3 to-dos open"),
+            ])) }),
             ("alert-reminder", { $0.preview(alert: IslandAlert(kind: "reminder", symbol: "bell", title: "Drink some water", detail: "Reminder · 15:30", glim: .drink, big: true, snoozeText: "Drink some water")) }),
             ("alert-agent", { $0.preview(alert: IslandAlert(kind: "agent_asks", symbol: "terminal", title: "Claude Code asks", detail: "Bash · shop", tone: Tokens.warn)) }),
         ]

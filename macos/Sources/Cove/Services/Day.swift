@@ -389,6 +389,27 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// A deadline as an event in the default calendar, at its moment: it shows on the Calendar page, syncs to Google or
+    /// iCloud with the rest, and Glim reminds about it like any event. Returns the calendar's name, or nil when it
+    /// could not be written.
+    func addDeadlineEvent(title: String, due date: Date, lead: [Int]) -> String? {
+        guard allowed, let calendar = store.defaultCalendarForNewEvents, calendar.allowsContentModifications else { return nil }
+        let e = EKEvent(eventStore: store)
+        e.title = title
+        e.startDate = date
+        e.endDate = date.addingTimeInterval(15 * 60)
+        e.calendar = calendar
+        for minutes in Set(lead + [0]) { e.addAlarm(EKAlarm(relativeOffset: -Double(minutes) * 60)) }
+        do {
+            try store.save(e, span: .thisEvent, commit: true)
+            if let id = e.eventIdentifier { style.events[id] = "deadline" }
+            reload()
+            return calendar.title
+        } catch {
+            return nil
+        }
+    }
+
     /// Adds a to-do with a due date to Apple Reminders (which Google and iCloud lists sync); false without access.
     @discardableResult
     func addDeadline(title: String, due date: Date) -> Bool {

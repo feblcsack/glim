@@ -377,7 +377,7 @@ struct AlertView: View {
 
     var body: some View {
         Group {
-            if alert.big { reminderCard } else if alert.kind == "notification" { message } else { bar }
+            if alert.kind == "digest" { digestCard } else if alert.big { reminderCard } else if alert.kind == "notification" { message } else { bar }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -444,6 +444,43 @@ struct AlertView: View {
                 .frame(height: 3)
             }
             .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
+        }
+        .onHover { model.alertPaused = $0 }
+    }
+
+    /// Back after being away: Glim says how long, then what to do first, what is coming, what was missed.
+    private var digestCard: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: geometry.notch.height)
+            HStack(alignment: .center, spacing: 14) {
+                ReminderGlim(mood: alert.glim ?? .curious, level: false)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(alert.title).font(CoveType.ui(Tokens.Size.xl, .medium)).primaryText()
+                    Text(alert.detail).font(CoveType.ui(Tokens.Size.sm)).secondaryText()
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20).padding(.top, 4)
+            VStack(spacing: 4) {
+                ForEach(alert.lines) { line in
+                    HStack(spacing: 10) {
+                        Image(systemName: line.symbol).font(.system(size: 12)).foregroundStyle(line.tone).frame(width: 18)
+                        Text(line.text).font(CoveType.ui(Tokens.Size.sm, .medium)).primaryText().lineLimit(1)
+                        Spacer(minLength: 6)
+                        Text(line.detail).font(CoveType.ui(Tokens.Size.xs)).mutedText().lineLimit(1)
+                    }
+                    .padding(.horizontal, 10).frame(height: 32)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(Tokens.ink2))
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 10)
+            Spacer(minLength: 6)
+            HStack(spacing: 8) {
+                QuietButton(title: "Got it", symbol: "checkmark", primary: true) { model.dismissAlert() }
+                QuietButton(title: "Open calendar", symbol: "calendar") { model.dismissAlert(); model.page = .calendar; model.open = true }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20).padding(.bottom, 12)
         }
         .onHover { model.alertPaused = $0 }
     }

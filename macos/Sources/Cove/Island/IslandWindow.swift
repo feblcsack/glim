@@ -168,6 +168,17 @@ final class IslandController {
     }
 
     private var hoverLock = false
+
+    /// A popover, a date picker or a menu opened from the island (editing a date, a deadline, a custom time). It sits
+    /// outside the island's rectangle, so the pointer on it must not count as leaving.
+    private var popupOpen: Bool {
+        NSApp.windows.contains { w in
+            guard w !== panel, w.isVisible, w.frame.intersects(panel.frame.insetBy(dx: -200, dy: -200)) else { return false }
+            let name = w.className
+            return w.parent === panel || name.contains("Popover") || name.contains("MenuWindow") || name.contains("Menu")
+        }
+    }
+
     private func left0(_ d: Date?) -> Date { d ?? .now }
 
     /// Opens on a resting pointer, closes when it leaves, and lets clicks through outside the island.
@@ -198,6 +209,8 @@ final class IslandController {
             hoverSince = nil
             hoverLock = false
             if model.open {
+                // Editing in a popup: the island stays, and its grace starts again once the popup is gone.
+                if popupOpen { leftAt = nil; return }
                 if leftAt == nil { leftAt = .now }
                 // Something typed can hold the island open, but not forever: after 20 s away it folds up anyway
                 // (the prompter, which plays on purpose, is the exception).
@@ -222,6 +235,10 @@ final class IslandGeometry: ObservableObject {
             // Compact, as Lumi's: just big enough for a page, which scrolls when it has more to show.
             let extra = notch.hardware ? notch.height - 24 : 0
             return CGSize(width: model.settings.large ? 600 : 500, height: (model.settings.large ? 350 : 316) + extra)
+        }
+        if let a = model.alert, a.kind == "digest" {
+            // What was missed while away: a row for each line, under Glim and the greeting.
+            return CGSize(width: max(notch.width + 270, 500), height: notch.height + 132 + CGFloat(a.lines.count) * 36)
         }
         if model.alert?.big == true {
             // A reminder: the island opens a little, Glim big on the left, the words, and Done and Snooze under them.

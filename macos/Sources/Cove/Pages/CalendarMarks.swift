@@ -31,7 +31,7 @@ extension IslandModel {
         for t in todo.items where !t.done {
             let m = taskMeta.meta(t.id)
             if let due = m.deadline {
-                all.append(Mark(id: "t-\(t.id)", title: t.title, kind: .task, start: min(m.since ?? due, due), end: due, timed: true, taskID: t.id))
+                all.append(Mark(id: "t-\(t.id)", title: t.title, kind: m.kind == "deadline" ? .deadline : .task, start: min(m.since ?? due, due), end: due, timed: true, taskID: t.id))
             } else if let day = m.day {
                 all.append(Mark(id: "t-\(t.id)", title: t.title, kind: .todo, start: day, end: day, timed: false, taskID: t.id))
             }

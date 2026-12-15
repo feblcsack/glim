@@ -3,6 +3,12 @@
 Glim's releases (Glim was called Cove until 1.0.0).
 
 
+## 1.1.5 · 16 Dec 2026
+
+- Deadlines are added as events in your calendar (they sync to Google or iCloud), reminded before and at their moment. Deadlines kept in Reminders are reminded too. If no calendar can be written, they fall back to Reminders, then to a Glim task shown as a deadline.
+- Back from sleep, or Glim opened again: a "Welcome back" card says how long you were away, what to do first, what is coming within 90 minutes, what is overdue or missed, how many notifications came in (and how many are email), and how many to-dos are open.
+- The notch no longer folds while a date picker, popover or menu opened from it is still open.
+
 ## 1.1.4 · 15 Dec 2026
 
 - Calendar: deadlines, tasks and to-dos now show. They were saved but never drawn, so only events appeared. They are on the day's list, the week strip, the month and the day's arc (a flag at the hour), with a tick to finish them. A to-do added from the Calendar is planned for that day. Deadlines are read 120 days ahead.

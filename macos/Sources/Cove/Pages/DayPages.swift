@@ -486,12 +486,17 @@ struct CalendarPage: View {
                 model.say("Couldn't add it", "Glim can't write to a calendar. Allow it in System Settings → Privacy & Security → Calendars", mood: .worried)
             }
         case .deadline:
-            // In Reminders when Glim may, so it shows with the rest of what is due and syncs; else a task of Glim's own.
-            if model.calendar.addDeadline(title: t, due: due) {
+            // First as an event in the calendar, so it shows with the rest and syncs (Google, iCloud) and is reminded
+            // like an event; else in Reminders; else a task of Glim's own, still shown as a deadline.
+            let leads = model.remind.prefs.leads
+            if let name = model.calendar.addDeadlineEvent(title: t, due: due, lead: leads) {
                 title = ""
-                model.say("Deadline set", "\(t), \(due.formatted(date: .abbreviated, time: .shortened))", mood: .focused)
+                model.say("Deadline set", "\(t), \(due.formatted(date: .abbreviated, time: .shortened)) · in \(name)", mood: .focused)
+            } else if model.calendar.addDeadline(title: t, due: due) {
+                title = ""
+                model.say("Deadline set", "\(t), \(due.formatted(date: .abbreviated, time: .shortened)) · in Reminders", mood: .focused)
             } else {
-                addTask(t, due: due)
+                addTask(t, due: due, kind: "deadline")
             }
         case .task:
             addTask(t, due: due)
@@ -506,12 +511,12 @@ struct CalendarPage: View {
         }
     }
 
-    private func addTask(_ t: String, due: Date) {
+    private func addTask(_ t: String, due: Date, kind: String? = nil) {
         let before = Set(model.todo.items.map(\.id))
         model.todo.run("add", ["title": t])
-        if let made = model.todo.items.first(where: { !before.contains($0.id) }) { model.taskMeta.set(made.id) { $0.deadline = due } }
+        if let made = model.todo.items.first(where: { !before.contains($0.id) }) { model.taskMeta.set(made.id) { $0.deadline = due; $0.kind = kind } }
         title = ""
-        model.say("Task added", "\(t), by \(due.formatted(date: .abbreviated, time: .shortened))", mood: .happy)
+        model.say(kind == "deadline" ? "Deadline set" : "Task added", "\(t), by \(due.formatted(date: .abbreviated, time: .shortened))", mood: .happy)
     }
 
     private func shift(_ n: Int) {
