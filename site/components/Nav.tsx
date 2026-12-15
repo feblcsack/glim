@@ -6,10 +6,11 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {DOWNLOADS, REPO} from '@/lib/site';
+import {Eyes} from './Eyes';
 import {count, useRepo} from '@/lib/useRepo';
 
 const LINKS = [
-  {href: '#looks', label: 'Look', id: 'looks'}, {href: '#music', label: 'Features', id: 'music'}, {href: '#eyes', label: 'Eyes', id: 'eyes'},
+  {href: '#looks', label: 'Look', id: 'looks'}, {href: '#eyes', label: 'Eyes', id: 'eyes'}, {href: '#music', label: 'Features', id: 'music'},
   {href: '/docs/', label: 'Docs', id: ''}, {href: '#install', label: 'Install', id: 'install'}, {href: '#faq', label: 'FAQ', id: 'faq'},
 ];
 
@@ -55,7 +56,7 @@ export function Nav() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 4.9.4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z" /></svg>
           Star{repo.stars !== null && <span className="figure">{count(repo.stars)}</span>}
         </a>
-        <a className="tb-get" href={DOWNLOADS.macos}>Download</a>
+        <a className="tb-get" href={DOWNLOADS.macos}><span className="btn-eyes"><Eyes cell={2} colour="#5ED3B1" glow={false} /></span>Download</a>
       </div>
     </header>
   );

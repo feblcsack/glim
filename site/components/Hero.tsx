@@ -6,6 +6,7 @@ import {DOWNLOADS, REPO, VERSION, detectOs, type Os} from '@/lib/site';
 import {count, useRepo} from '@/lib/useRepo';
 import {Demo} from './Demo';
 import {Pond} from './Pond';
+import {Eyes} from './Eyes';
 import './micro.css';
 
 const NAMES: Record<Os, string> = {macos: 'macOS', windows: 'Windows', linux: 'Linux'};
@@ -28,7 +29,7 @@ export function Hero() {
         </p>
         <div className="actions">
           {os === 'macos'
-            ? <a className="btn-primary" href={DOWNLOADS.macos}><OsMark os="macos" />Download for macOS</a>
+            ? <a className="btn-primary" href={DOWNLOADS.macos}><span className="btn-eyes"><Eyes cell={2} colour="#5ED3B1" glow={false} /></span>Download for macOS</a>
             : <a className="btn-primary" href="/docs/install/"><OsMark os={os} />Get it for {NAMES[os]}</a>}
           <a className="btn-quiet" href={REPO}><GitHubMark />Star on GitHub{repo.stars !== null && <span className="figure">{count(repo.stars)}</span>}</a>
         </div>

@@ -105,6 +105,8 @@ export function CoveShore() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
+    const NSKY = hex('#0E1A21'), NFOAM = hex('#2A5A58'), NSEA = hex('#1B5E50'), NDEEP = hex('#0F3A33');
+    const NSAND = hex('#2C3B38'), NSAND_DARK = hex('#212D2B'), STAR = hex('#CFE6EE'), LAMP = hex('#FFD36B');
     const draw = () => {
       const {ctx, w, h} = setup(canvas);
       const C = 8;
@@ -116,23 +118,29 @@ export function CoveShore() {
         const point = rows * 0.4 + u * u * rows * 0.32;
         const shore = rows * (0.72 + 0.08 * Math.sin(x / 11));
         let color: Rgb | null;
-        if (y > shore) color = (y - shore) / (rows - shore) > dither(x, y) * 0.8 ? SAND : SAND_DARK;
-        else if (x > cols * 0.68 && y > point) color = (y - point) / rows > dither(x, y) * 0.25 ? DEEP : SEA;
-        else if (fy > 0.45) color = fy - 0.45 > dither(x, y) * 0.35 ? (fy > 0.62 ? DEEP : SEA) : FOAM;
-        else color = fy * 2.6 > dither(x, y) ? SKY : null;
+        if (y > shore) color = (y - shore) / (rows - shore) > dither(x, y) * 0.8 ? NSAND : NSAND_DARK;
+        else if (x > cols * 0.68 && y > point) color = (y - point) / rows > dither(x, y) * 0.25 ? NDEEP : NSEA;
+        else if (fy > 0.45) color = fy - 0.45 > dither(x, y) * 0.35 ? (fy > 0.62 ? NDEEP : NSEA) : NFOAM;
+        else color = fy * 2.6 > dither(x, y) ? NSKY : (x * 31 + y * 17) % 53 === 0 ? STAR : null;
         if (color) {
-          ctx.fillStyle = css(color, color === SKY ? 0.7 : 1);
+          ctx.fillStyle = css(color, color === NSKY ? 0.8 : color === STAR ? 0.7 : 1);
           ctx.fillRect(x * C, y * C, C - 1, C - 1);
         }
       }
       // The lighthouse on the point.
       const lx = Math.floor(cols * 0.86) - 1, ly = Math.ceil(rows * 0.4) + 1;
       for (let i = 0; i < 7; i++) {
-        ctx.fillStyle = css(i % 2 ? CORAL : [255, 255, 255]);
+        ctx.fillStyle = css(i % 2 ? hex('#8A4A47') : hex('#9AA7AD'));
         ctx.fillRect(lx * C, (ly - i - 1) * C, C * 2 - 1, C - 1);
       }
-      ctx.fillStyle = css(SUN);
+      ctx.fillStyle = css(LAMP);
       ctx.fillRect(lx * C, (ly - 8) * C, C * 2 - 1, C - 1);
+      // Its light, a few cells of amber thinning out over the water.
+      for (let k = 1; k < 7; k++) for (let j = -1; j <= 1; j++) {
+        if (k * 0.16 + Math.abs(j) * 0.25 > dither(k, j + 4) + 0.35) continue;
+        ctx.fillStyle = css(LAMP, 0.55 - k * 0.07);
+        ctx.fillRect((lx - 1 - k) * C, (ly - 8 + j) * C, C - 1, C - 1);
+      }
     };
     draw();
     window.addEventListener('resize', draw);

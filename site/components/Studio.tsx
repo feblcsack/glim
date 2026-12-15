@@ -18,14 +18,13 @@ export function Studio() {
         <p className="label">Make her yours</p>
         <h2>Eight eyes, any colour, every mood.</h2>
         <p className="lede">
-          Pick her eyes in the notch itself: jelly pills, a fish&apos;s round eyes with a pupil that follows you, a
-          cat&apos;s slits, hearts, stars, or two quiet dots. Then her colour, how far apart, how much she follows your
-          pointer, and whether she glows, blinks and frowns. Glim herself takes a colour, a style and a hat too.
+          Pick her eyes right in the notch: the shape, the colour, the mood and how far apart they sit. They follow
+          your pointer, blink and frown. Glim herself takes a colour, a style and a hat too.
         </p>
       </div>
       <div className="studio-box">
         <div className="studio-stage">
-          <Eyes shape={shape} colour={colour} mood={mood} cell={10} gap={gap} />
+          <Eyes shape={shape} colour={colour} mood={mood} cell={8} gap={gap} />
         </div>
         <div className="studio-rows">
           <Row label="Shape">{SHAPES.map(([v, l]) => <Chip key={v} on={shape === v} onClick={() => setShape(v)}>{l}</Chip>)}</Row>

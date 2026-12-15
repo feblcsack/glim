@@ -107,8 +107,8 @@ export function cells(o: {shape: Shape; colour: string; mood: Mood; blink: boole
 }
 
 /** The eyes, drawn as SVG squares, with their glow. Blink and pointer-following are optional. */
-export function Eyes({shape = 'pill', colour = '#5ED3B1', mood = 'idle', activity = null, cell = 6, follow = true, alive = true, gap}: {
-  shape?: Shape; colour?: string; mood?: Mood; activity?: Activity; cell?: number; follow?: boolean; alive?: boolean; gap?: number;
+export function Eyes({shape = 'pill', colour = '#5ED3B1', mood = 'idle', activity = null, cell = 6, follow = true, alive = true, gap, glow = true}: {
+  shape?: Shape; colour?: string; mood?: Mood; activity?: Activity; cell?: number; follow?: boolean; alive?: boolean; gap?: number; glow?: boolean;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const [look, setLook] = useState({x: 0, y: 0});
@@ -142,7 +142,7 @@ export function Eyes({shape = 'pill', colour = '#5ED3B1', mood = 'idle', activit
   const pic = cells({shape, colour, mood, blink, lx: look.x, ly: look.y, activity, frame, gap});
   return (
     <svg ref={ref} className="eyes" width={pic.width * cell} height={pic.height * cell} viewBox={`0 0 ${pic.width} ${pic.height}`}
-         shapeRendering="crispEdges" style={{filter: `drop-shadow(0 0 ${cell * 1.6}px ${colour}aa)`}} role="img" aria-label={`Glim's eyes, ${mood}`}>
+         shapeRendering="crispEdges" style={glow ? {filter: `drop-shadow(0 0 ${cell * 1.6}px ${colour}aa)`} : undefined} role="img" aria-label={`Glim's eyes, ${mood}`}>
       {pic.cells.map((c, i) => <rect key={i} x={c.x} y={c.y} width={1} height={1} fill={c.c} />)}
     </svg>
   );

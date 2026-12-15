@@ -18,7 +18,7 @@ export type Page = 'home' | 'music' | 'lyrics' | 'focus' | 'tasks' | 'bottles' |
 const OPEN = {w: 600, h: 312};
 const SIZES = {closed: {w: 300, h: 34}, alert: {w: 400, h: 84}, open: OPEN, low: {w: 180, h: 5}};
 
-export function Island({scene, onEnter, onLeave, scale = 1}: {scene: IslandScene; onEnter?: () => void; onLeave?: () => void; scale?: number}) {
+export function Island({scene, onEnter, onLeave, onPage, scale = 1}: {scene: IslandScene; onEnter?: () => void; onLeave?: () => void; onPage?: (p: Page) => void; scale?: number}) {
   const size = SIZES[scene.kind];
   const radius = scene.kind === 'open' ? 22 : scene.kind === 'low' ? 3 : 14;
   const side = (OPEN.w - size.w) / 2;
@@ -34,7 +34,7 @@ export function Island({scene, onEnter, onLeave, scale = 1}: {scene: IslandScene
           {scene.kind === 'alert' && <Alert scene={scene} />}
         </div>
         <div className={`island-layer ${scene.kind === 'open' ? 'shown' : ''}`} style={{width: OPEN.w, height: OPEN.h}}>
-          {scene.kind === 'open' && <Open page={scene.page} />}
+          {scene.kind === 'open' && <Open page={scene.page} onPage={onPage} />}
         </div>
       </div>
     </div>
@@ -74,12 +74,12 @@ const TABS: {page: Page; icon: IconName}[] = [
   {page: 'agents', icon: 'terminal'}, {page: 'devices', icon: 'headphones'}, {page: 'harbor', icon: 'harbor'},
 ];
 
-function Open({page}: {page: Page}) {
+function Open({page, onPage}: {page: Page; onPage?: (p: Page) => void}) {
   const tab = page === 'lyrics' ? 'music' : page === 'bottles' ? 'tasks' : page === 'assistant' ? 'agents' : page;
   return (
     <div className="open">
       <div className="open-head">
-        {TABS.map(t => <span key={t.page} className={`tab ${t.page === tab ? 'on' : ''}`}><Icon name={t.icon} size={14} /></span>)}
+        {TABS.map(t => <button key={t.page} type="button" aria-label={t.page} aria-pressed={t.page === tab} disabled={!onPage} onClick={() => onPage?.(t.page)} className={`tab ${t.page === tab ? 'on' : ''}`}><Icon name={t.icon} size={14} /></button>)}
         <span className="grow" />
         <span className="figure">9:41</span>
       </div>

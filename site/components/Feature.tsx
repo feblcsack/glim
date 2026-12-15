@@ -5,15 +5,18 @@
 // and the island playing that tab's steps on a stage beside it.
 
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import {Island, type IslandScene} from './Island';
+import {Island, type IslandScene, type Page} from './Island';
 import {useReducedMotion} from './Pixels';
+import {OsMark} from './Hero';
 
 export type Step = {scene: IslandScene; ms: number};
 export type Tab = {label: string; steps: Step[]};
 
-export function Feature({id, label, title, children, tabs, flip = false}: {
-  id?: string; label: string; title: ReactNode; children: ReactNode; tabs: Tab[]; flip?: boolean;
+export function Feature({id, label, title, children, tabs, flip = false, pos = 'center'}: {
+  id?: string; label: string; title: ReactNode; children: ReactNode; tabs: Tab[]; flip?: boolean; pos?: string;
 }) {
+  // Pointing at the island opens it, and its page tabs work, like in the app. Leaving hands it back to the story.
+  const [manual, setManual] = useState<Page | null>(null);
   const [tab, setTab] = useState(0);
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
@@ -45,10 +48,12 @@ export function Feature({id, label, title, children, tabs, flip = false}: {
     return () => clearTimeout(t);
   }, [tab, run, seen, reduced, tabs]);
 
-  const go = (n: number) => { setTab((n + tabs.length) % tabs.length); setStep(0); setRun(r => r + 1); };
+  const go = (n: number) => { setManual(null); setTab((n + tabs.length) % tabs.length); setStep(0); setRun(r => r + 1); };
   // Switching tabs renders once before the effect resets the step, so keep it inside this tab's steps.
   const steps = tabs[tab].steps;
-  const scene = steps[seen ? Math.min(step, steps.length - 1) : 0].scene;
+  const played = steps[seen ? Math.min(step, steps.length - 1) : 0].scene;
+  const firstOpen = steps.find(x => x.scene.kind === 'open')?.scene as Extract<IslandScene, {kind: 'open'}> | undefined;
+  const scene: IslandScene = manual ? {kind: 'open', page: manual} : played;
 
   return (
     <section id={id} ref={root} className={`feature ${flip ? 'flip' : ''}`}>
@@ -67,8 +72,12 @@ export function Feature({id, label, title, children, tabs, flip = false}: {
         </div>
         <button className="replay" onClick={() => setRun(r => r + 1)}><ReplayIcon />Replay</button>
       </div>
-      <div className="stage">
-        <Island scene={scene} />
+      <div className="stage" style={{['--wall-pos' as string]: pos}}>
+        <div className="stage-bar" aria-hidden><OsMark os="macos" /><b>Glim</b><span>File</span><span>Edit</span><span>View</span><span className="grow" /><span className="figure">Tue 15 Dec 9:41</span></div>
+        <Island scene={scene} onPage={setManual}
+          onEnter={() => { if (played.kind !== 'open') setManual(firstOpen?.page ?? 'home'); }}
+          onLeave={() => setManual(null)} />
+        <p className="stage-hint" aria-hidden>{manual ? 'Click the icons to move between pages' : 'Point at the notch'}</p>
       </div>
     </section>
   );

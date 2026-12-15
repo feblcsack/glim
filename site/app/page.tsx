@@ -147,35 +147,35 @@ export default function Home() {
           </p>
         </section>
 
-        <Feature id="music" label="Music" tabs={MUSIC} title={<>Every song, with its words.</>}>
+        <Feature id="music" pos="20% 55%" label="Music" tabs={MUSIC} title={<>Every song, with its words.</>}>
           Spotify, Apple Music, a browser tab: whatever plays shows up with its cover, and the lyrics roll by in time.
           The progress is a tide line that fills as the song goes. Glim dances along, and the colours follow the cover.
         </Feature>
 
-        <Feature flip label="Focus" tabs={FOCUS} title={<>Keep the clock in sight.</>}>
+        <Feature flip pos="75% 40%" label="Focus" tabs={FOCUS} title={<>Keep the clock in sight.</>}>
           Start a Pomodoro and the minutes stay in the notch while you work, with waves or rain if you want them.
           Your to-dos and reminders live a hover away, and bottles wash up when they matter: the moment you open
           Figma, or join the studio Wi-Fi.
         </Feature>
 
-        <Feature label="Agents" tabs={AGENTS} title={<>Answer Claude Code without switching windows.</>}>
+        <Feature pos="45% 70%" label="Agents" tabs={AGENTS} title={<>Answer Claude Code without switching windows.</>}>
           When Claude Code or Codex wants to run a command, the question drops out of the notch. Allow it, always allow
           it or deny it right there. Or ask the assistant for something in plain words and approve each step it takes.
         </Feature>
 
-        <Feature flip label="Harbor" tabs={HARBOR} title={<>Your computers, one clipboard.</>}>
+        <Feature flip pos="10% 30%" label="Harbor" tabs={HARBOR} title={<>Your computers, one clipboard.</>}>
           Pair your Mac and your PC once with a 6-digit code. After that, what you copy on one is ready to paste on
           the other, and files you drop on the island land in the other&apos;s tray. It stays on your network and
           it&apos;s encrypted end to end.
         </Feature>
 
-        <Feature label="Low tide" tabs={LOW} title={<>Out of the way when you present.</>}>
+        <Feature pos="90% 60%" label="Low tide" tabs={LOW} title={<>Out of the way when you present.</>}>
           When a video goes fullscreen, a slideshow starts or you share your screen, the island ebbs to a thin line.
           Push the pointer to the top, or drag a file up there, and it comes straight back. Only what can&apos;t wait
           breaks through on its own: an agent&apos;s question, a call or a battery about to die.
         </Feature>
 
-        <Feature flip label="Devices" tabs={DEVICES} title={<>Every battery, one glance.</>}>
+        <Feature flip pos="55% 20%" label="Devices" tabs={DEVICES} title={<>Every battery, one glance.</>}>
           Your laptop, your earbuds, your mouse. Plug in and the island tells you when it&apos;ll be full. Connect your
           earbuds and their charge shows up before the music does.
         </Feature>

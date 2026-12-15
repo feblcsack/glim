@@ -666,3 +666,68 @@ small, .meta { letter-spacing: 0; }
 .faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 380ms var(--ease); } .faq-item.on .faq-a { grid-template-rows: 1fr; }
 .faq-a > div { overflow: hidden; } .faq-a p { padding: 0 18px 20px 58px; color: var(--web-ink-secondary); font-size: 15px; line-height: 1.65; }
 @media (max-width: 860px) { .faq-list { grid-template-columns: 1fr; } }
+
+/* ───────────── Round five: eyes on the button, a small hero, even containers, a wallpaper stage, a dark cove ───────────── */
+.btn-primary { gap: 12px; padding: 0 24px 0 8px; }
+.btn-eyes { display: inline-grid; place-items: center; width: 44px; height: 32px; border-radius: 999px; background: #000; flex: none; }
+.btn-eyes svg { display: block; }
+.tb-get { gap: 8px; padding: 0 16px 0 4px; }
+.tb-get .btn-eyes { width: 36px; height: 28px; background: #000; }
+
+/* Hero, right side: Glim and what she says, on a quiet dotted field. */
+.hero { align-items: center; }
+.pond { padding: 0; gap: 0; min-height: 0; border-radius: 24px; box-shadow: none;
+  background: radial-gradient(circle at 1px 1px, rgba(232, 238, 240, 0.11) 1px, transparent 0) 0 0 / 20px 20px, #0B1013; }
+.pond::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(closest-side, transparent 55%, #0B1013); }
+.pond-stage { z-index: 1; flex-direction: row; justify-content: center; align-items: center; gap: 24px; min-height: 280px; padding: 32px 32px 16px; }
+.pond-glim { flex: none; animation: bob 6s ease-in-out infinite; filter: none; }
+.pond-bubble { position: relative; margin: 0 0 56px; max-width: 232px; padding: 14px 16px; border-radius: 16px 16px 16px 4px; background: #151C21; border: 1px solid var(--web-line);
+  font-size: 15px; line-height: 1.5; color: var(--web-ink); animation: say 360ms var(--ease) both; }
+@keyframes say { from { opacity: 0; transform: translateY(6px); } }
+.pond-pick { position: relative; z-index: 1; display: flex; justify-content: center; gap: 4px; padding: 0 20px 24px; }
+.pond-pick button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--web-line); background: transparent; color: var(--web-ink-muted); font: 400 13px var(--font-ui); cursor: pointer; transition: color 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease); }
+.pond-pick button:hover { color: var(--web-ink); }
+.pond-pick button.on { color: var(--web-ink); background: #1A2126; border-color: rgba(94, 211, 177, 0.5); }
+@media (max-width: 560px) { .pond-stage { flex-direction: column; } .pond-bubble { margin: 0; max-width: none; border-radius: 16px 16px 16px 16px; } }
+
+/* Install: three equal cards, buttons on one line, a command box as wide as the row. */
+.platforms { gap: 16px; margin-top: 40px; border: 0; align-items: stretch; }
+.platform, .platform + .platform { display: grid; grid-template-rows: 72px 40px auto; align-content: start; gap: 16px; padding: 24px; border: 1px solid var(--web-line); border-radius: 20px; background: #0E1418; }
+.platform.yours { border-color: rgba(94, 211, 177, 0.4); }
+.platform-head { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.platform-head svg { margin-top: 3px; color: var(--web-ink-secondary); }
+.platform-head b { font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.platform-head small { margin-top: 0; line-height: 20px; color: var(--web-ink-muted); }
+.yours-tag { margin: 4px 0 0; line-height: 20px; }
+.platform .btn-primary.small { width: 100%; justify-content: center; gap: 8px; padding: 0 16px; height: 40px; }
+.platform p { max-width: none; line-height: 1.6; }
+.command { margin-top: 16px; height: 56px; padding: 8px 8px 8px 20px; border-radius: 16px; }
+.command button { height: 40px; padding: 0 20px; border-radius: 10px; }
+@media (max-width: 860px) { .platform, .platform + .platform { grid-template-rows: auto; } .command { height: auto; min-height: 56px; } }
+
+/* Make her yours: a compact panel on one grid. */
+.studio { background: none; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; padding: 80px 0; }
+.studio-box { padding: 12px; gap: 12px; border-radius: 20px; background: #0E1418; }
+.studio-stage { height: 152px; border-radius: 12px; }
+.studio-rows { gap: 8px; padding: 4px; }
+.studio-row { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 8px; }
+.studio-row > span { font-size: 12px; line-height: 28px; }
+.studio-row > div { gap: 4px; }
+.studio .chip { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12px; line-height: 26px; }
+.studio .swatch { width: 20px; height: 20px; margin: 4px 4px 4px 0; }
+@media (max-width: 1100px) { .studio { grid-template-columns: 1fr; gap: 32px; } }
+
+/* Feature stages: your wallpaper, a menu bar, and the island hanging from it. */
+.stage { height: 360px; flex-direction: column; align-items: center; border-radius: 20px; border: 1px solid var(--web-line);
+  background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.04) 30%, rgba(0, 0, 0, 0.4)), url(/wallpaper.jpg) var(--wall-pos, center) / 230% no-repeat; }
+.stage::before, .stage::after { display: none; }
+.stage-bar { position: absolute; inset: 0 0 auto; height: 26px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: rgba(10, 14, 12, 0.4); backdrop-filter: blur(10px); font-size: 12px; color: #E8EEF0; }
+.stage-bar svg { width: 12px; height: 12px; }
+.stage-bar b { font-weight: 500; }
+.stage .island-frame { filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.5)); }
+.stage-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(10, 14, 12, 0.6); backdrop-filter: blur(8px); font-size: 12px; color: #E8EEF0; white-space: nowrap; }
+.tab { border: 0; background: none; padding: 0; cursor: pointer; transition: color 140ms var(--ease), background-color 140ms var(--ease); }
+.tab:disabled { cursor: default; }
+.tab:hover:not(:disabled):not(.on) { color: #E8EEF0; background: #12181C; }
+.tab:focus-visible { outline: 2px solid #5ED3B1; outline-offset: 1px; }
+.footer .shore-canvas { opacity: 1; }
