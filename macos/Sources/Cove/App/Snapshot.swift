@@ -36,7 +36,7 @@ enum Snapshot {
             ("open-eyes", { $0.open = true; $0.page = .eyes }),
             ("open-pill", { $0.open = true; $0.page = .pill }),
             ("open-shelf-full", { $0.tray = [URL(fileURLWithPath: "/System/Applications/Notes.app"), URL(fileURLWithPath: "/etc/hosts")]; $0.open = true; $0.page = .files }),
-            ("alert-notification", { $0.preview(alert: IslandAlert(kind: "notification", symbol: "bell", title: "Rani", detail: "WhatsApp: are we still on for 3?", bundle: "net.whatsapp.WhatsApp")) }),
+            ("alert-notification", { $0.preview(alert: IslandAlert(kind: "notification", symbol: "bell", title: "Rani", detail: "are we still on for 3? I can move it to 4 if you need more time, just tell me and I will book the room.", bundle: "net.whatsapp.WhatsApp", source: "WhatsApp")) }),
             ("open-inbox", { $0.open = true; $0.page = .inbox }),
             ("open-prompter", { $0.open = true; $0.page = .prompter }),
             ("alert-glim", { $0.preview(alert: IslandAlert(kind: "glim", symbol: "sparkles", title: "Bring an umbrella", detail: "Moderate rain likely from 20:00 (4 of 6 forecasts)", glim: .rainy)) }),

@@ -4,33 +4,16 @@
 import {useEffect, useState} from 'react';
 import {DOWNLOADS, REPO, VERSION, detectOs, type Os} from '@/lib/site';
 import {count, useRepo} from '@/lib/useRepo';
-import {Eyes, type Activity, type Mood} from './Eyes';
-import {Island, type IslandScene} from './Island';
-import {Glim} from './Pixels';
-
-const DOING: {a: Activity; label: string; mood: Mood}[] = [
-  {a: 'code', label: 'Coding', mood: 'focused'}, {a: 'chat', label: 'Chatting', mood: 'happy'}, {a: 'watch', label: 'Watching', mood: 'idle'},
-  {a: 'music', label: 'Music', mood: 'happy'}, {a: 'rain', label: 'Rain coming', mood: 'sad'}, {a: 'hot', label: 'Hot out', mood: 'hot'},
-  {a: 'sleep', label: 'Up late', mood: 'sleepy'}, {a: null, label: 'Nothing', mood: 'idle'},
-];
+import {Demo} from './Demo';
 
 const NAMES: Record<Os, string> = {macos: 'macOS', windows: 'Windows', linux: 'Linux'};
 
 export function Hero() {
   const [os, setOs] = useState<Os>('macos');
-  const [doing, setDoing] = useState(0);
-  const [open, setOpen] = useState(false);
-  const [time, setTime] = useState('9:41');
   const repo = useRepo();
   useEffect(() => {
     setOs(detectOs());
-    const tick = () => setTime(new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M/i, ''));
-    tick();
-    const t = setInterval(tick, 30_000);
-    return () => clearInterval(t);
   }, []);
-  const d = DOING[doing];
-  const scene: IslandScene = open ? {kind: 'open', page: 'home'} : {kind: 'closed', playing: true};
 
   return (
     <header className="hero" id="top">
@@ -53,30 +36,11 @@ export function Hero() {
         </p>
       </div>
 
-      <div className="hero-screen">
-        <div className="menubar">
-          <span className="menubar-apple"><OsMark os="macos" /></span><b>Glim</b><span>File</span><span>Edit</span><span>View</span>
-          <span className="menubar-right">{time}</span>
-        </div>
-        <div className={`notch ${open ? 'open' : ''}`} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onClick={() => setOpen(o => !o)}>
-          {open ? (
-            <div className="notch-island"><Island scene={scene} scale={0.62} /></div>
-          ) : (
-            <div className="notch-pill">
-              <span className="figure">{time}</span>
-              <Eyes activity={d.a} mood={d.mood} cell={3.5} />
-            </div>
-          )}
-        </div>
-        <p className="screen-hint">{open ? 'The island, open' : 'Point at the notch to open it'}</p>
-        <div className="doing" role="group" aria-label="What Glim sees you doing">
-          <span>Glim sees</span>
-          {DOING.map((x, i) => (
-            <button key={x.label} className={i === doing ? 'on' : ''} onClick={() => setDoing(i)}>{x.label}</button>
-          ))}
-        </div>
-        <div className="hero-glim"><Glim mood={d.a === 'rain' ? 'rainy' : d.a === 'music' ? 'dance' : d.a === 'hot' ? 'hot' : d.a === 'sleep' ? 'sleepy' : 'idle'} scale={5} label="Glim" /></div>
+      <div className="hero-demo">
+        <span className="sticker s1">free forever</span><span className="sticker s2">~0.4% cpu</span><span className="sticker s3">open source</span>
+        <Demo />
       </div>
+      <svg className="wave" viewBox="0 0 1200 36" preserveAspectRatio="none" aria-hidden><path d="M0 18 Q 50 0 100 18 T 200 18 T 300 18 T 400 18 T 500 18 T 600 18 T 700 18 T 800 18 T 900 18 T 1000 18 T 1100 18 T 1200 18" fill="none" stroke="#5ED3B1" strokeOpacity=".35" strokeWidth="2" /></svg>
     </header>
   );
 }

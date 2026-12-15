@@ -211,6 +211,16 @@ final class Settings: ObservableObject {
     /// In low tide, the pointer at the top edge brings the island back over fullscreen apps.
     @Published var revealInFullscreen: Bool { didSet { defaults.set(revealInFullscreen, forKey: "revealInFullscreen") } }
     /// While she swims, Glim greets you now and then; off keeps her quiet for focus.
+    /// What Glim calls you; empty uses the Mac's first name.
+    @Published var callName: String { didSet { defaults.set(callName, forKey: "callName") } }
+    /// Glim greets you each time the island opens.
+    @Published var welcome: Bool { didSet { defaults.set(welcome, forKey: "welcome") } }
+    /// mech, basic, bubble or press.
+    @Published var soundPack: String { didSet { defaults.set(soundPack, forKey: "soundPack"); Sounds.prepare() } }
+    @Published var keyboardSounds: Bool { didSet { defaults.set(keyboardSounds, forKey: "keyboardSounds") } }
+    @Published var messageSound: Bool { didSet { defaults.set(messageSound, forKey: "messageSound") } }
+    /// How a page arrives: fade, slide, zoom, rise or liquid.
+    @Published var pageAnim: String { didSet { defaults.set(pageAnim, forKey: "pageAnim") } }
     @Published var glimGreets: Bool { didSet { defaults.set(glimGreets, forKey: "glimGreets") } }
     /// Other apps' notifications come to Glim (read from the notification database; needs Full Disk Access).
     @Published var glimNotifications: Bool { didSet { defaults.set(glimNotifications, forKey: "glimNotifications") } }
@@ -235,7 +245,7 @@ final class Settings: ObservableObject {
             "large": false, "companion": true, "lowTide": true, "lowTideFullscreen": true,
             "lowTidePresenting": true, "harbor": false, "ambient": "off", "doNotDisturb": false,
             "focusMinutes": 25, "breakMinutes": 5, "showDate": false, "closedLyrics": true, "botShape": "circle", "botColor": "cloud",
-            "accent": "seaGlass", "accentFollowsMusic": true, "glow": "aurora", "glowStrength": 1.0, "glassTint": true, "equalizer": "bars", "calm": false, "energy": "usual", "cursor": "glance", "wanders": true, "speaksUp": true, "sounds": true, "eyeShape": "pill", "eyeHex": "", "pupilHex": "#0B1418", "eyeCell": 2.0, "eyeGap": 4.0, "eyeShine": true, "eyeBrows": true, "eyeLook": 1.0, "eyeActivity": true, "eyeWeather": true, "glimColor": "mood", "glimStyle": "classic", "glimHat": "none", "glimSize": 1.0, "glimGreets": true, "glimNotifications": false, "revealInFullscreen": true, "glimMode": "swim", "soundVolume": 0.5, "eyeStyle": "jelly", "eyeColor": "mood", "eyeSize": 1.0, "eyeGlow": true, "eyeBlink": true, "eyeMoods": true, "pillInfo": "time", "pillWidth": "regular", "pillMusic": true, "pillTimer": true, "openOn": "hover", "hoverDelay": 0.18, "closeDelay": 0.35, "haptics": true, "batterySaver": true, "restWhenIdle": true, "shelfCopy": true, "mirrorButton": true, "timeInPill": true, "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "fahrenheit": false, "careWater": 60, "careEyes": 20, "careStretch": 90, "careLate": true, 
+            "accent": "seaGlass", "accentFollowsMusic": true, "glow": "aurora", "glowStrength": 1.0, "glassTint": true, "equalizer": "bars", "calm": false, "energy": "usual", "cursor": "glance", "wanders": true, "speaksUp": true, "sounds": true, "eyeShape": "pill", "eyeHex": "", "pupilHex": "#0B1418", "eyeCell": 2.0, "eyeGap": 4.0, "eyeShine": true, "eyeBrows": true, "eyeLook": 1.0, "eyeActivity": true, "eyeWeather": true, "glimColor": "mood", "glimStyle": "classic", "glimHat": "none", "glimSize": 1.0, "glimGreets": true, "callName": "", "welcome": true, "soundPack": "mech", "keyboardSounds": true, "messageSound": true, "pageAnim": "liquid", "glimNotifications": false, "revealInFullscreen": true, "glimMode": "swim", "soundVolume": 0.5, "eyeStyle": "jelly", "eyeColor": "mood", "eyeSize": 1.0, "eyeGlow": true, "eyeBlink": true, "eyeMoods": true, "pillInfo": "time", "pillWidth": "regular", "pillMusic": true, "pillTimer": true, "openOn": "hover", "hoverDelay": 0.18, "closeDelay": 0.35, "haptics": true, "batterySaver": true, "restWhenIdle": true, "shelfCopy": true, "mirrorButton": true, "timeInPill": true, "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "fahrenheit": false, "careWater": 60, "careEyes": 20, "careStretch": 90, "careLate": true, 
         ])
         look = Look(rawValue: defaults.string(forKey: "look") ?? "") ?? .black
         pages = (defaults.stringArray(forKey: "pages") ?? []).compactMap(Page.init(rawValue:))
@@ -284,6 +294,12 @@ final class Settings: ObservableObject {
         glimStyle = defaults.string(forKey: "glimStyle") ?? ""
         glimHat = defaults.string(forKey: "glimHat") ?? ""
         glimSize = defaults.double(forKey: "glimSize")
+        callName = defaults.string(forKey: "callName") ?? ""
+        welcome = defaults.bool(forKey: "welcome")
+        soundPack = defaults.string(forKey: "soundPack") ?? "mech"
+        keyboardSounds = defaults.bool(forKey: "keyboardSounds")
+        messageSound = defaults.bool(forKey: "messageSound")
+        pageAnim = defaults.string(forKey: "pageAnim") ?? "liquid"
         glimGreets = defaults.bool(forKey: "glimGreets")
         glimNotifications = defaults.bool(forKey: "glimNotifications")
         revealInFullscreen = defaults.bool(forKey: "revealInFullscreen")
@@ -324,5 +340,14 @@ final class Settings: ObservableObject {
 
     var lowTideRules: [String: Any] {
         ["enabled": lowTide, "on_fullscreen": lowTideFullscreen, "on_presenting": lowTidePresenting, "on_sharing": true]
+    }
+}
+
+extension Settings {
+    /// The name Glim uses: what you set, else the Mac's first name.
+    var yourName: String {
+        let set = callName.trimmingCharacters(in: .whitespaces)
+        if !set.isEmpty { return set }
+        return NSFullUserName().split(separator: " ").first.map(String.init) ?? ""
     }
 }

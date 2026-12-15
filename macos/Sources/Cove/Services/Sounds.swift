@@ -18,12 +18,13 @@ enum Sounds {
 
     /// Makes every sound once, off the main thread; play() before then is simply quiet.
     static func prepare() {
+        let pack = Settings.shared.soundPack
         DispatchQueue.global(qos: .utility).async {
             var made: [Sound: [AVAudioPlayer]] = [:]
             for sound in Sound.allCases {
                 let copies = sound == .type ? 4 : 2
                 made[sound] = (0..<copies).compactMap { i in
-                    let p = try? AVAudioPlayer(data: wav(samples(sound, variant: i)))
+                    let p = try? AVAudioPlayer(data: wav(room(samples(sound, variant: i, pack: pack), wet: sound == .type || sound == .tap ? 0.0 : 0.22)))
                     p?.prepareToPlay()
                     return p
                 }
@@ -35,6 +36,8 @@ enum Sounds {
     static func play(_ sound: Sound) {
         let settings = Settings.shared
         guard settings.sounds, let list = players[sound], !list.isEmpty else { return }
+        if sound == .type, !settings.keyboardSounds { return }
+        if sound == .pop || sound == .alert, !settings.messageSound { return }
         if sound == .type {
             // A key held down repeats faster than a sound can be heard: one click per 35 ms at most.
             guard Date().timeIntervalSince(lastType) > 0.035 else { return }
@@ -59,7 +62,19 @@ enum Sounds {
 
     // MARK: Making them
 
-    private static func samples(_ sound: Sound, variant: Int) -> [Double] {
+    private static func samples(_ sound: Sound, variant: Int, pack: String) -> [Double] {
+        switch (sound, pack) {
+        case (.type, "mech"):
+            // A switch: a tick on the way down and a lower thock under it.
+            let v = variant % 4
+            return mix(click(length: 0.012, cutoff: [3800, 4400, 3400, 4100][v], seed: UInt64(v + 7)), thock(freq: [150, 165, 140, 158][v]), 0.7)
+        case (.type, "bubble"): return glide(from: 700 + Double(variant % 4) * 90, to: 1300 + Double(variant % 4) * 110, length: 0.05)
+        case (.type, "press"): return thock(freq: [110, 120, 104, 116][variant % 4])
+        case (.tap, "mech"): return mix(click(length: 0.012, cutoff: 3600, seed: 3), thock(freq: 170), 0.6)
+        case (.tap, "bubble"): return glide(from: 640, to: 1180, length: 0.06)
+        case (.tap, "press"): return thock(freq: 125)
+        default: break
+        }
         switch sound {
         case .tap: return tone([(1760, 0.028)], shape: .pluck)
         case .toggleOn: return tone([(1320, 0.03), (1760, 0.035)], shape: .pluck)
@@ -79,6 +94,45 @@ enum Sounds {
         }
     }
 
+    /// A low, short body: a key bottoming out.
+    private static func thock(freq: Double) -> [Double] {
+        let n = Int(rate * 0.075)
+        var out = [Double](repeating: 0, count: n)
+        for i in 0..<n {
+            let t: Double = Double(i) / rate
+            let bend: Double = 1.0 - 1.5 * t
+            let wave: Double = sin(2.0 * Double.pi * freq * t * bend)
+            let fall: Double = exp(-t * 60.0)
+            let rise: Double = min(1.0, Double(i) / 30.0)
+            out[i] = wave * fall * rise * 0.9
+        }
+        return out
+    }
+
+    private static func mix(_ a: [Double], _ b: [Double], _ bGain: Double) -> [Double] {
+        let n = max(a.count, b.count)
+        var out = [Double](repeating: 0, count: n)
+        for i in 0..<n {
+            let x: Double = i < a.count ? a[i] : 0
+            let y: Double = i < b.count ? b[i] * bGain : 0
+            out[i] = x + y
+        }
+        return out
+    }
+
+    /// A small room: three soft echoes, so a chime has a tail instead of stopping dead.
+    private static func room(_ dry: [Double], wet: Double) -> [Double] {
+        guard wet > 0 else { return dry }
+        let taps: [(Int, Double)] = [(Int(rate * 0.043), 0.5), (Int(rate * 0.071), 0.35), (Int(rate * 0.113), 0.22), (Int(rate * 0.167), 0.12)]
+        var out = dry + [Double](repeating: 0, count: Int(rate * 0.25))
+        var low = 0.0
+        for (i, x) in dry.enumerated() {
+            low += 0.35 * (x - low)
+            for (d, g) in taps { out[i + d] += low * g * wet }
+        }
+        return out
+    }
+
     private enum Shape { case pluck, bell }
 
     /// Sine notes with a quick attack and an exponential fall: a pluck dies fast, a bell rings a little.
@@ -90,7 +144,10 @@ enum Sounds {
             for i in 0..<n {
                 let t = Double(i) / rate
                 let env = min(1, Double(i) / 80) * exp(-t * fall) * min(1, Double(n - i) / 60)
-                out.append((sin(2 * .pi * freq * t) + 0.25 * sin(4 * .pi * freq * t)) * env * 0.6)
+                let fundamental: Double = sin(2 * .pi * freq * t)
+                let octave: Double = 0.25 * sin(4 * .pi * freq * t)
+                let shimmer: Double = shape == .bell ? 0.12 * sin(2 * .pi * freq * 2.76 * t) * exp(-t * 20) : 0
+                out.append((fundamental + octave + shimmer) * env * 0.6)
             }
         }
         return out

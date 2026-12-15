@@ -13,6 +13,10 @@ Glim's releases (Glim was called Cove until 1.0.0).
 - A switch for Glim's hello while she swims, in the Glim page and in Settings, so focus isn't interrupted.
 - The mirror starts the moment you tap its button and stops when you tap it again; it has a larger preview with a Mirror label. The app is now signed by its bundle id, so macOS keeps the camera choice across updates instead of asking after every build.
 - Settings → Day lists the accounts your calendars come from, with a shortcut to add a Google account to the Mac.
+- The open island follows Lumi's layout: the day and time on top, the page, and a bottom bar with one icon per group and the open group spelled out. A pin keeps it open. Home opens on a large Glim who greets you by name, with the weather and an hourly forecast beside her.
+- Volume, Caps Lock and charging alerts sit in the bar itself, widening the pill. A message from another app is a card: Glim holds it, with the app, the sender and all the text.
+- The pill is a little wider, and Calendar shows a summary of the day (events, hours booked, what is due and what is next). Tap an event for its time, place, calendar and a Join button.
+- Sound effects have four packs (Mech, Basic, Bubble, Press) with a small room around each, keyboard and message sounds can be switched off, and pages can arrive six ways.
 - A README written for Glim, and a NOTICE for the code it builds on.
 
 ## 1.0.0 · 15 Dec 2026

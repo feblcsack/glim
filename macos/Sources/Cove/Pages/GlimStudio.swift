@@ -170,6 +170,13 @@ struct GlimStudio: View {
                             Text("Greetings, rain, heat and care").font(CoveType.ui(Tokens.Size.xs)).mutedText()
                         }
                     }
+                    StudioRow(label: "Name") {
+                        if !Rendering.snapshot { TextField("Your name", text: $settings.callName).textFieldStyle(.roundedBorder).frame(width: 140) }
+                        else { Text(settings.yourName).primaryText() }
+                    }
+                    StudioRow(label: "Pack") {
+                        Chips(selection: $settings.soundPack, options: [("mech", "Mech"), ("basic", "Basic"), ("bubble", "Bubble"), ("press", "Press")])
+                    }
                     StudioRow(label: "Sounds") {
                         HStack(spacing: 8) {
                             Switch(isOn: $settings.sounds, label: "Sounds")

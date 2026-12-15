@@ -9,9 +9,41 @@ struct OpenIsland: View {
     @EnvironmentObject var geometry: IslandGeometry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            header
-            PageScroll(on: [.home, .today, .weather, .timer, .system, .usage, .devices].contains(model.page)) {
+        VStack(alignment: .leading, spacing: 8) {
+            topLine
+            PageScroll(on: [.home, .today, .weather, .timer, .system, .usage, .devices, .calendar].contains(model.page)) {
+                pageBody.id(model.page).transition(pageTransition)
+            }
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: model.page)
+            .mask(Rectangle().padding(-8))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            bar
+        }
+        .padding(.top, geometry.notch.hardware ? geometry.notch.height + 4 : 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .overlay(alignment: .topTrailing) {
+            if model.mirror {
+                MirrorBubble()
+                    .padding(.top, (geometry.notch.hardware ? geometry.notch.height + 4 : 12) + 28)
+                    .padding(.trailing, 16)
+            }
+        }
+    }
+
+    private var pageTransition: AnyTransition {
+        switch model.settings.pageAnim {
+        case "fade": return .opacity
+        case "slide": return .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity)
+        case "zoom": return .scale(scale: 0.94).combined(with: .opacity)
+        case "rise": return .offset(y: 14).combined(with: .opacity)
+        case "blur": return .opacity.combined(with: .scale(scale: 1.02))
+        default: return .scale(scale: 0.97, anchor: .top).combined(with: .opacity).combined(with: .offset(y: 6))
+        }
+    }
+
+    @ViewBuilder private var pageBody: some View {
+        Group {
                 switch model.page {
                 case .home: HomePage()
                 case .today: TodayPage()
@@ -35,18 +67,6 @@ struct OpenIsland: View {
                 case .pill: PillStudio()
                 case .inbox: InboxPage()
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .padding(.top, geometry.notch.hardware ? geometry.notch.height + 4 : 12)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 14)
-        .overlay(alignment: .topTrailing) {
-            if model.mirror {
-                MirrorBubble()
-                    .padding(.top, (geometry.notch.hardware ? geometry.notch.height + 4 : 12) + 36)
-                    .padding(.trailing, 16)
-            }
         }
     }
 
@@ -57,68 +77,81 @@ struct OpenIsland: View {
 
     private var group: PageGroup { PageGroup.of(model.page) }
 
-    /// Groups as icons (the one you are in named), the pages of that group as words, then Settings.
-    private var header: some View {
+    /// The day and the time on the top line, as Lumi's, with the mirror beside them.
+    private var topLine: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 2) {
-                ForEach(groups) { g in
-                    Button { model.go(to: g) } label: {
-                        Image(systemName: g.symbol).font(.system(size: 13))
-                            .frame(width: 28, height: 28)
-                            .foregroundStyle(g == group ? Tokens.textPrimary : Tokens.textMuted)
-                            .background(Circle().fill(g == group ? Accent.now.opacity(0.18) : .clear))
-                            .overlay(Circle().strokeBorder(g == group ? Accent.now.opacity(0.45) : .clear))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(g.title)
-                    .accessibilityLabel(g.title)
-                }
-            }
+            Text(Date.now, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                .font(CoveType.ui(Tokens.Size.sm, .medium)).foregroundStyle(Tokens.textMuted)
             Spacer(minLength: 8)
-            let pages = group.pages.filter { model.settings.pages.contains($0) }
-            if pages.count > 1 {
-                HStack(spacing: 2) {
-                    ForEach(pages) { page in
-                        Button { model.go(to: page) } label: {
-                            Text(page.title).font(CoveType.ui(Tokens.Size.sm, .medium)).lineLimit(1).fixedSize()
-                                .foregroundStyle(model.page == page ? Tokens.textPrimary : Tokens.textMuted)
-                                .padding(.horizontal, 8).frame(height: 24)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(model.page == page ? Tokens.ink4 : .clear))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(2)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Tokens.ink2))
-                .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(Tokens.line))
-            }
-            if !model.agents.asking.isEmpty {
-                Circle().fill(Tokens.warn).frame(width: 6, height: 6)
-            }
+            if !model.agents.asking.isEmpty { Circle().fill(Tokens.warn).frame(width: 6, height: 6) }
             if model.settings.mirrorButton {
                 Button {
                     Sounds.play(model.mirror ? .close : .open)
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { model.mirror.toggle() }
                 } label: {
                     Image(systemName: model.mirror ? "person.crop.circle.fill" : "person.crop.circle")
-                        .font(.system(size: 14)).foregroundStyle(model.mirror ? Accent.now : Tokens.textMuted)
-                        .frame(width: 28, height: 28).contentShape(Rectangle())
+                        .font(.system(size: 13)).foregroundStyle(model.mirror ? Accent.now : Tokens.textMuted)
+                        .frame(width: 24, height: 24).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .help("Mirror")
-                .accessibilityLabel("Mirror")
+                .buttonStyle(.plain).help("Mirror").accessibilityLabel("Mirror")
             }
-            Button { model.go(to: PageGroup.glim.pages.contains(model.page) ? .home : .glim) } label: {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 13))
-                    .foregroundStyle(PageGroup.glim.pages.contains(model.page) ? Accent.now : Tokens.textMuted)
-                    .frame(width: 28, height: 28).contentShape(Rectangle())
+            TimelineView(.everyMinute) { ctx in
+                Text(ctx.date, format: .dateTime.hour().minute())
+                    .font(CoveType.ui(Tokens.Size.sm, .medium)).monospacedDigit().foregroundStyle(Tokens.textMuted)
             }
-            .buttonStyle(.plain)
-            .help("Customize Glim and the pill")
-            .accessibilityLabel("Customize")
         }
+        .frame(height: 24)
+    }
+
+    /// Lumi's bottom bar: a round icon for each group, the open group spelled out as its pages, and the pin.
+    private var bar: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 2) {
+                ForEach(groups) { g in
+                    if g == group {
+                        let pages = g.pages.filter { model.settings.pages.contains($0) }
+                        HStack(spacing: 0) {
+                            Image(systemName: g.symbol).font(.system(size: 13)).foregroundStyle(Accent.now)
+                                .frame(width: 28, height: 28)
+                            ForEach(pages) { page in
+                                Button { model.go(to: page) } label: {
+                                    Text(page.title).font(CoveType.ui(Tokens.Size.sm, .medium)).lineLimit(1).fixedSize()
+                                        .foregroundStyle(model.page == page ? Tokens.textPrimary : Tokens.textMuted)
+                                        .padding(.horizontal, 10).frame(height: 28)
+                                        .background(Capsule().fill(model.page == page ? Tokens.ink4 : .clear))
+                                        .contentShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    } else {
+                        Button { model.go(to: g) } label: {
+                            Image(systemName: g.symbol).font(.system(size: 13)).foregroundStyle(Tokens.textMuted)
+                                .frame(width: 28, height: 28).contentShape(Circle())
+                        }
+                        .buttonStyle(.plain).help(g.title).accessibilityLabel(g.title)
+                    }
+                }
+                let customizing = PageGroup.glim.pages.contains(model.page)
+                Button { model.go(to: customizing ? .home : .glim) } label: {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 13))
+                        .foregroundStyle(customizing ? Accent.now : Tokens.textMuted)
+                        .frame(width: 28, height: 28).contentShape(Circle())
+                }
+                .buttonStyle(.plain).help("Customize Glim and the pill").accessibilityLabel("Customize")
+            }
+            .padding(3)
+            .background(Capsule().fill(Tokens.ink2))
+            .overlay(Capsule().strokeBorder(Tokens.line))
+            Button { withAnimation(.easeOut(duration: 0.15)) { model.pinned.toggle() }; Sounds.play(.tap) } label: {
+                Image(systemName: model.pinned ? "pin.fill" : "pin").font(.system(size: 12))
+                    .foregroundStyle(model.pinned ? Accent.now : Tokens.textMuted)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Tokens.ink2)).overlay(Circle().strokeBorder(Tokens.line))
+            }
+            .buttonStyle(.plain).help(model.pinned ? "Let it close again" : "Keep it open").accessibilityLabel("Pin")
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -153,7 +186,7 @@ struct Card<Content: View>: View {
             }
             content
         }
-        .padding(14)
+        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Tokens.ink2))
         .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(Tokens.line))

@@ -7,7 +7,7 @@ import {Glim} from '@/components/Pixels';
 import {CoveShore} from '@/components/Scenes';
 import {Studio} from '@/components/Studio';
 import {Numbers} from '@/components/Numbers';
-import {REPO} from '@/lib/site';
+import {DOWNLOADS, REPO} from '@/lib/site';
 
 const MUSIC: Tab[] = [
   {label: 'Playing', steps: [
@@ -215,6 +215,17 @@ export default function Home() {
       </main>
 
       <footer className="footer">
+        <section className="cta" id="get">
+          <div className="cta-glim"><Glim mood="happy" scale={6} label="Glim" /></div>
+          <div className="cta-words">
+            <h2>Put her in your notch.</h2>
+            <p>Free, open source and light enough to forget she is there: about 0.4% of one core while she waits.</p>
+            <div className="actions">
+              <a className="btn-primary" href={DOWNLOADS.macos}>Download for macOS</a>
+              <a className="btn-quiet" href="/docs/">Read the docs</a>
+            </div>
+          </div>
+        </section>
         <div className="footer-top">
           <div className="footer-brand">
             <a className="logo" href="#top"><img src="/icon-64.png" width={24} height={24} alt="" />Glim</a>
@@ -223,7 +234,7 @@ export default function Home() {
           <div className="footer-links">
             <div><b>Glim</b><a href="#music">Features</a><a href="#eyes">Eyes</a><a href="#faq">FAQ</a></div>
             <div><b>Get it</b><a href="#install">Download</a><a href="/docs/">Docs</a><a href={`${REPO}/releases`}>Releases</a><a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a></div>
-            <div><b>Source</b><a href={REPO}>GitHub</a><a href={`${REPO}/blob/main/NOTICE.md`}>Notice</a><a href={`${REPO}/blob/main/LICENSE`}>GPL-3.0</a></div>
+            <div><b>Source</b><a href={REPO}>GitHub</a><a href={`${REPO}/issues`}>Issues</a><a href={`${REPO}/blob/main/NOTICE.md`}>Notice</a><a href={`${REPO}/blob/main/LICENSE`}>GPL-3.0</a></div>
           </div>
         </div>
         <div className="footer-bottom">
