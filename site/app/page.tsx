@@ -7,7 +7,7 @@ import {Glim} from '@/components/Pixels';
 import {CoveShore} from '@/components/Scenes';
 import {Studio} from '@/components/Studio';
 import {Numbers} from '@/components/Numbers';
-import {REPO, UPSTREAM} from '@/lib/site';
+import {REPO} from '@/lib/site';
 
 const MUSIC: Tab[] = [
   {label: 'Playing', steps: [
@@ -119,7 +119,8 @@ const FAQ: {q: string; a: string}[] = [
   {q: 'Where does the weather come from?', a: 'From Open-Meteo, free and without an account. Glim asks six forecast models about rain, so she can say how sure she is, and warns you once a day when it gets very hot or cold.'},
   {q: 'Does it drain my battery?', a: 'No. With only her eyes on, Glim uses about 0.2% of one core. On battery she swims slower, in Low Power Mode she only shows her eyes, and after two minutes away every timer stops.'},
   {q: 'What happens to files I drop on the notch?', a: 'They go on the Shelf. Glim keeps a copy in her own folder, so they stay there between launches until you drag them out or remove them. Removing one moves Glim’s copy to the Trash.'},
-  {q: 'How is Glim related to Isle?', a: 'Glim began as a fork of Isle by zickrian and keeps its Linux and Windows code. The Mac app, the jellyfish and the new pages are Glim’s own.'},
+  {q: 'Can Glim show my WhatsApp and other notifications?', a: 'Yes. macOS doesn’t pass other apps’ notifications to apps, so Glim reads the notification log the system keeps, which needs Full Disk Access once. It stays on your Mac. Set an app’s alert style to None in System Settings if you don’t want macOS to show its own banner as well.'},
+  {q: 'Does it work with Google Calendar?', a: 'Yes, through the Mac. Add your Google account under System Settings → Internet Accounts with Calendars on, and Glim shows its events, colours and Meet links with the rest.'},
 ];
 
 export default function Home() {
@@ -217,16 +218,16 @@ export default function Home() {
         <div className="footer-top">
           <div className="footer-brand">
             <a className="logo" href="#top"><img src="/icon-64.png" width={24} height={24} alt="" />Glim</a>
-            <p>A jellyfish in your notch. Based on <a href={UPSTREAM}>Isle by zickrian</a>.</p>
+            <p>A jellyfish in your notch. Free software for Mac.</p>
           </div>
           <div className="footer-links">
             <div><b>Glim</b><a href="#music">Features</a><a href="#eyes">Eyes</a><a href="#faq">FAQ</a></div>
             <div><b>Get it</b><a href="#install">Download</a><a href="/docs/">Docs</a><a href={`${REPO}/releases`}>Releases</a><a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a></div>
-            <div><b>Source</b><a href={REPO}>GitHub</a><a href={UPSTREAM}>Isle</a><a href={`${REPO}/blob/main/LICENSE`}>GPL-3.0</a></div>
+            <div><b>Source</b><a href={REPO}>GitHub</a><a href={`${REPO}/blob/main/NOTICE.md`}>Notice</a><a href={`${REPO}/blob/main/LICENSE`}>GPL-3.0</a></div>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Glim contributors. Isle © 2026 zickrian.</span>
+          <span>© 2026 Glim contributors</span>
           <span>Free software under the GPL-3.0</span>
         </div>
         <CoveShore />

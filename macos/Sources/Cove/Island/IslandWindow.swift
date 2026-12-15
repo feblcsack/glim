@@ -138,6 +138,7 @@ final class IslandController {
     }
 
     private var peekLeft: Date?
+    private var peekArmed = true
     /// Low tide hides the island over fullscreen apps; the pointer pushed to the top edge near it, or a drag there,
     /// brings it back until the pointer has been away a moment.
     private func peek(mouse: NSPoint, near: Bool) {
@@ -147,7 +148,10 @@ final class IslandController {
         }
         let top = mouse.y >= screen.frame.maxY - 3 && abs(mouse.x - screen.frame.midX) < 260
         let dragging = NSEvent.pressedMouseButtons & 1 == 1 && mouse.y >= screen.frame.maxY - 40 && abs(mouse.x - screen.frame.midX) < 300
-        if !model.peeking, top || dragging {
+        // Once per arrival: a pointer left parked at the top edge must not bring the island back again and again.
+        if mouse.y < screen.frame.maxY - 40 || abs(mouse.x - screen.frame.midX) >= 320 { peekArmed = true }
+        if !model.peeking, peekArmed, top || dragging {
+            peekArmed = false
             withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) { model.peeking = true }
             if model.settings.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
             peekLeft = nil
@@ -205,10 +209,13 @@ final class IslandGeometry: ObservableObject {
             return notch.hardware ? CGSize(width: notch.width, height: notch.height) : CGSize(width: 120, height: 4)
         }
         if model.open {
-            return CGSize(width: model.settings.large ? 720 : 600, height: model.settings.large ? 380 : 320)
+            // Compact, as Lumi's: just big enough for a page, which scrolls when it has more to show.
+            let extra = notch.hardware ? notch.height - 24 : 0
+            return CGSize(width: model.settings.large ? 640 : 540, height: (model.settings.large ? 320 : 264) + extra)
         }
         if model.alert != nil {
-            return CGSize(width: max(notch.width + 220, 380), height: notch.height + 44)
+            // A small bar under the notch: one row, never a panel.
+            return CGSize(width: max(notch.width + 100, 300), height: notch.height + 32)
         }
         if let line = model.lyricLine, model.settings.pillMusic {
             // Lyrics run along the top of the screen, as Lumi's: the island grows sideways, never down over the
@@ -223,15 +230,15 @@ final class IslandGeometry: ObservableObject {
     /// Without a hardware notch the closed island is all ours: as wide as the setting, with room for Glim's eyes.
     func pillWidth(_ model: IslandModel) -> CGFloat {
         let s = model.settings
-        let base: CGFloat = s.pillWidth == "compact" ? 150 : s.pillWidth == "wide" ? 232 : 184
-        return base + eyesRoom(model)
+        // The same small pill whether Glim swims around it or sits in it as her eyes.
+        return s.pillWidth == "compact" ? 136 : s.pillWidth == "wide" ? 200 : 164
     }
 
     /// Room on the right of the pill for Glim's eyes and her little icon.
     func eyesRoom(_ model: IslandModel) -> CGFloat {
         let s = model.settings
         guard s.companion, s.glimMode == "eyes" || s.calm && s.glimMode == "swim" else { return 0 }
-        return EyeArt.width(s) + 16
+        return EyeArt.width(s) + 8
     }
 
     private static var measured: [String: CGFloat] = [:]

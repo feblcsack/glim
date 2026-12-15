@@ -9,7 +9,7 @@ const PLATFORMS: {os: Os; name: string; needs: string; href: string; button: str
   {os: 'macos', name: 'macOS', needs: 'macOS 13 or later, Intel and Apple silicon', href: DOWNLOADS.macos, button: 'Download Glim.dmg',
     after: 'Open the disk image and drag Glim to Applications. The first time, right-click Glim and choose Open: it isn’t notarized yet.'},
   {os: 'windows', name: 'Windows', needs: 'Windows 11, x64', href: '/docs/install/#windows', button: 'Build from source',
-    after: 'The Windows app comes from Isle’s code and isn’t packaged for Glim yet. The docs show how to build it.'},
+    after: 'The Windows app isn’t packaged for Glim yet. The docs show how to build it.'},
   {os: 'linux', name: 'Linux', needs: 'GNOME Shell 46 to 51', href: '/docs/install/#linux', button: 'Install on GNOME',
     after: 'Run the one line below. It installs the daemon and the Shell extension for you.'},
 ];

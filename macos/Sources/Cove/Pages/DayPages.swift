@@ -521,7 +521,7 @@ struct FocusPage: View {
     @State private var seconds = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Choice(selection: $mode, options: [("pomodoro", "Pomodoro"), ("timer", "Timer"), ("stopwatch", "Stopwatch")])
                 Spacer()
@@ -539,17 +539,18 @@ struct FocusPage: View {
 
     private func ring(_ level: Double, _ text: String, _ caption: String, tint: Color = Accent.now) -> some View {
         ZStack {
-            Circle().stroke(Tokens.ink3, lineWidth: 8)
+            Circle().stroke(Tokens.ink3, lineWidth: 6)
             Circle().trim(from: 0, to: max(0.001, level))
-                .stroke(AngularGradient(colors: [Accent.second, tint, tint], center: .center), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(AngularGradient(colors: [Accent.second, tint, tint], center: .center), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: tint.opacity(0.5), radius: 6)
+                
             VStack(spacing: 2) {
-                Text(text).font(CoveType.figure(Tokens.Size.figure)).primaryText()
-                Text(caption.uppercased()).font(CoveType.ui(9, .medium)).mutedText()
+                Text(text).font(CoveType.figure(Tokens.Size.lg)).primaryText().lineLimit(1).minimumScaleFactor(0.7)
+                Text(caption).font(CoveType.ui(Tokens.Size.xs)).mutedText().lineLimit(1)
             }
+            .padding(.horizontal, 6)
         }
-        .frame(width: 132, height: 132)
+        .frame(width: 92, height: 92)
         .animation(.easeOut(duration: 0.4), value: level)
     }
 
@@ -557,10 +558,10 @@ struct FocusPage: View {
         let v = model.timer.view
         let idle = v?.phase == "idle" || v == nil
         let left = idle ? Int64(model.settings.focusMinutes) * 60_000 : v!.remaining_ms
-        return HStack(alignment: .center, spacing: 20) {
+        return HStack(alignment: .center, spacing: 14) {
             ring(model.timer.level, Duration.milliseconds(left).formatted(.time(pattern: .minuteSecond)), phaseName(v?.phase),
                  tint: v?.phase == "focus" || idle ? Accent.now : Tokens.good)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 if let v {
                     Text("Session \(v.completed_sessions % max(1, v.sessions_before_long_break) + 1) of \(v.sessions_before_long_break)")
                         .font(CoveType.ui(Tokens.Size.md)).secondaryText()
@@ -580,11 +581,11 @@ struct FocusPage: View {
 
     private var timerView: some View {
         let q = model.quick
-        return HStack(alignment: .center, spacing: 20) {
+        return HStack(alignment: .center, spacing: 14) {
             ring(q.level, Duration.seconds(q.active ? q.left.rounded(.up) : 0).formatted(.time(pattern: .minuteSecond)),
                  q.active ? (q.goal.isEmpty ? (q.running ? "Running" : "Paused") : q.goal) : "Pick a time")
             if q.active {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 8) {
                     if !q.goal.isEmpty { Text(q.goal).font(CoveType.ui(Tokens.Size.lg, .medium)).primaryText() }
                     HStack(spacing: 8) {
                         QuietButton(title: q.running ? "Pause" : "Resume", symbol: q.running ? "pause.fill" : "play.fill", primary: true) { q.toggle() }
@@ -634,9 +635,9 @@ struct FocusPage: View {
             let cs = Int((t * 100).rounded()) % 100, s = Int(t) % 60, m = Int(t) / 60
             return String(format: "%02d:%02d.%02d", m, s, cs)
         }
-        return HStack(alignment: .center, spacing: 20) {
+        return HStack(alignment: .center, spacing: 14) {
             ring((w.elapsed.truncatingRemainder(dividingBy: 60)) / 60, fmt(w.elapsed), w.running ? "Running" : "Stopwatch")
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     QuietButton(title: w.running ? "Pause" : "Start", symbol: w.running ? "pause.fill" : "play.fill", primary: true) { w.toggle() }
                     QuietButton(title: "Lap", symbol: "flag") { w.lap() }
@@ -653,7 +654,7 @@ struct FocusPage: View {
                         }
                     }
                 }
-                .frame(maxHeight: 70)
+                .frame(maxHeight: 44)
             }
             Spacer()
         }

@@ -19,6 +19,8 @@ struct IslandAlert: Equatable, Identifiable {
     var live = false
     /// Glim brings this one herself, in this mood (care reminders, weather, greetings).
     var glim: GlimMood?
+    /// The app a notification came from (its icon shows, a tap opens it).
+    var bundle: String?
 }
 
 final class IslandModel: ObservableObject {
@@ -31,6 +33,7 @@ final class IslandModel: ObservableObject {
     let reminders = CoreList<ReminderItem>("reminders")
     let bottles = CoreList<BottleItem>("bottles")
     let calendar = CalendarService()
+    let notifications = NotificationReader()
     let clipboard = ClipboardWatcher()
     let agents = Agents()
     let harbor = Harbor()
@@ -183,6 +186,13 @@ final class IslandModel: ObservableObject {
         }.store(in: &bag)
         care.onCare = { [weak self] title, detail, mood in self?.say(title, detail, mood: mood) }
         weather.$rain.sink { [weak self] _ in DispatchQueue.main.async { self?.rainHeadsUp() } }.store(in: &bag)
+        notifications.onNew = { [weak self] item in
+            guard let self, !self.settings.doNotDisturb else { return }
+            self.show(IslandAlert(kind: "notification", symbol: "bell", title: item.title.isEmpty ? item.app : item.title,
+                                  detail: item.title.isEmpty ? "" : "\(item.app): \(item.body)", bundle: item.bundle))
+            Sounds.play(.pop)
+        }
+        settings.$glimNotifications.removeDuplicates().sink { [weak self] _ in DispatchQueue.main.async { self?.notifications.apply() } }.store(in: &bag)
         weather.$now.sink { [weak self] _ in DispatchQueue.main.async { self?.heatHeadsUp() } }.store(in: &bag)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.greet()
@@ -270,7 +280,7 @@ final class IslandModel: ObservableObject {
         if settings.doNotDisturb, !["call", "agent_asks", "battery_critical"].contains(next.kind) { return }
         alert = next
         alertTimer?.invalidate()
-        let stay: TimeInterval = next.kind == "agent_asks" ? 8 : 2.6
+        let stay: TimeInterval = next.kind == "agent_asks" ? 8 : next.kind == "notification" ? 4.5 : 2.6
         alertTimer = Timer.scheduledTimer(withTimeInterval: stay, repeats: false) { [weak self] _ in self?.alert = nil }
     }
 
@@ -357,6 +367,8 @@ final class IslandModel: ObservableObject {
         if landed != nil { return .curious }
         if settings.doNotDisturb { return .asleep }
         if timer.focusing || quick.running { return .focused }
+        // What you are doing wins over the weather: an app in front keeps her face (and her icon) its own.
+        if let front = EyeActivity.of(app: system.frontApp.id), front != .music { return front.mood ?? .idle }
         if let weatherMood = weather.mood, [.storm, .rainy, .hot, .cold].contains(weatherMood) { return weatherMood }
         if rainComing { return .rainy }
         if let mood = glimActivity()?.mood { return mood }
@@ -379,6 +391,10 @@ final class IslandModel: ObservableObject {
         if alert != nil || !agents.asking.isEmpty { return .alert }
         if assistant.step == .thinking { return .think }
         if let done = [timer.finishedAt, agents.finishedAt, quick.finished?.at].compactMap({ $0 }).max(), date.timeIntervalSince(done) < 8 { return .cheer }
+        if calendar.events.contains(where: { $0.start <= date && $0.end > date && $0.link != nil }) { return .meeting }
+        let front = system.frontApp.id
+        // The app in front decides her icon; the weather only has a say when nothing you use does.
+        if let a = EyeActivity.of(app: front), a != .music { return a }
         if settings.eyeWeather {
             if let m = weather.mood {
                 if m == .storm || m == .rainy { return .rain }
@@ -387,9 +403,6 @@ final class IslandModel: ObservableObject {
             }
             if rainComing { return .rain }
         }
-        if calendar.events.contains(where: { $0.start <= date && $0.end > date && $0.link != nil }) { return .meeting }
-        let front = system.frontApp.id
-        if let a = EyeActivity.of(app: front), a != .music { return a }
         if let track = nowPlaying.track, track.playing {
             let player = track.app.lowercased()
             if EyeActivity.browsers.contains(where: { player.contains($0) }) || EyeActivity.of(app: player) == .watch { return .watch }

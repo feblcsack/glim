@@ -31,14 +31,15 @@ struct SwimPlan {
 
     static let hide = 6.0, greet = 3.6
 
-    static func at(_ t: Double, length: CGFloat, speed: CGFloat) -> SwimPlan {
+    static func at(_ t: Double, length: CGFloat, speed: CGFloat, greets hello: Bool = true) -> SwimPlan {
         let travel = Double(length / max(speed, 1))
-        // Two rounds make a period: out to the right with a hello, then back to the left without.
-        let first = hide + travel + greet, period = first + hide + travel
+        // Two rounds make a period: out to the right with a hello (unless greetings are off), then back without.
+        let greetTime = hello ? greet : 0
+        let first = hide + travel + greetTime, period = first + hide + travel
         let round = Int(floor(t / period)) * 2
         var u = t.truncatingRemainder(dividingBy: period)
         let forward = u < first
-        let greets = forward
+        let greets = forward && hello
         if !forward { u -= first }
         let n = forward ? round : round + 1
         if u < hide { return SwimPlan(phase: .hiding, along: 0, forward: forward, into: u, round: n) }
@@ -409,7 +410,7 @@ final class GlimSwimWindow {
         let path = self.path!.path
         let now = Date()
         let t = now.timeIntervalSince(model.born)
-        let plan = SwimPlan.at(t, length: path.total, speed: speed)
+        let plan = SwimPlan.at(t, length: path.total, speed: speed, greets: model.settings.glimGreets)
         ticks += 1
         if ticks % 12 == 0, model.settings.restWhenIdle, plan.phase == .hiding, Self.idle > 120 { rest(); return }
         if plan.phase != lastPhase {

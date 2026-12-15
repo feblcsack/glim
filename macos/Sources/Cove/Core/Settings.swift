@@ -5,7 +5,7 @@ import Combine
 import Foundation
 
 enum Page: String, CaseIterable, Identifiable, Codable {
-    case home, today, music, weather, timer, tasks, notes, prompter, calendar, clipboard, files, devices, apps, system, usage, agents, harbor, glim, eyes, pill
+    case home, today, music, weather, timer, tasks, notes, prompter, calendar, clipboard, files, devices, apps, system, usage, agents, harbor, glim, eyes, pill, inbox
     var id: String { rawValue }
 
     var title: String {
@@ -30,6 +30,7 @@ enum Page: String, CaseIterable, Identifiable, Codable {
         case .glim: "Glim"
         case .eyes: "Eyes"
         case .pill: "Pill"
+        case .inbox: "Inbox"
         }
     }
 
@@ -56,6 +57,7 @@ enum Page: String, CaseIterable, Identifiable, Codable {
         case .glim: "drop"
         case .eyes: "eyes"
         case .pill: "capsule"
+        case .inbox: "bell"
         }
     }
 }
@@ -92,7 +94,7 @@ enum PageGroup: String, CaseIterable, Identifiable {
 
     var pages: [Page] {
         switch self {
-        case .day: [.home, .today, .weather]
+        case .day: [.home, .today, .weather, .inbox]
         case .media: [.music]
         case .focus: [.timer, .tasks, .calendar, .notes, .prompter]
         case .shelf: [.clipboard, .files, .harbor]
@@ -208,6 +210,10 @@ final class Settings: ObservableObject {
     /// Her size while swimming: 1, 1.5 or 2.
     /// In low tide, the pointer at the top edge brings the island back over fullscreen apps.
     @Published var revealInFullscreen: Bool { didSet { defaults.set(revealInFullscreen, forKey: "revealInFullscreen") } }
+    /// While she swims, Glim greets you now and then; off keeps her quiet for focus.
+    @Published var glimGreets: Bool { didSet { defaults.set(glimGreets, forKey: "glimGreets") } }
+    /// Other apps' notifications come to Glim (read from the notification database; needs Full Disk Access).
+    @Published var glimNotifications: Bool { didSet { defaults.set(glimNotifications, forKey: "glimNotifications") } }
     @Published var glimSize: Double { didSet { defaults.set(glimSize, forKey: "glimSize") } }
     /// How loud the interface sounds are, 0...1.
     @Published var soundVolume: Double { didSet { defaults.set(soundVolume, forKey: "soundVolume") } }
@@ -229,7 +235,7 @@ final class Settings: ObservableObject {
             "large": false, "companion": true, "lowTide": true, "lowTideFullscreen": true,
             "lowTidePresenting": true, "harbor": false, "ambient": "off", "doNotDisturb": false,
             "focusMinutes": 25, "breakMinutes": 5, "showDate": false, "closedLyrics": true, "botShape": "circle", "botColor": "cloud",
-            "accent": "seaGlass", "accentFollowsMusic": true, "glow": "aurora", "glowStrength": 1.0, "glassTint": true, "equalizer": "bars", "calm": false, "energy": "usual", "cursor": "glance", "wanders": true, "speaksUp": true, "sounds": true, "eyeShape": "pill", "eyeHex": "", "pupilHex": "#0B1418", "eyeCell": 2.0, "eyeGap": 4.0, "eyeShine": true, "eyeBrows": true, "eyeLook": 1.0, "eyeActivity": true, "eyeWeather": true, "glimColor": "mood", "glimStyle": "classic", "glimHat": "none", "glimSize": 1.0, "revealInFullscreen": true, "glimMode": "swim", "soundVolume": 0.5, "eyeStyle": "jelly", "eyeColor": "mood", "eyeSize": 1.0, "eyeGlow": true, "eyeBlink": true, "eyeMoods": true, "pillInfo": "time", "pillWidth": "regular", "pillMusic": true, "pillTimer": true, "openOn": "hover", "hoverDelay": 0.18, "closeDelay": 0.35, "haptics": true, "batterySaver": true, "restWhenIdle": true, "shelfCopy": true, "mirrorButton": true, "timeInPill": true, "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "fahrenheit": false, "careWater": 60, "careEyes": 20, "careStretch": 90, "careLate": true, 
+            "accent": "seaGlass", "accentFollowsMusic": true, "glow": "aurora", "glowStrength": 1.0, "glassTint": true, "equalizer": "bars", "calm": false, "energy": "usual", "cursor": "glance", "wanders": true, "speaksUp": true, "sounds": true, "eyeShape": "pill", "eyeHex": "", "pupilHex": "#0B1418", "eyeCell": 2.0, "eyeGap": 4.0, "eyeShine": true, "eyeBrows": true, "eyeLook": 1.0, "eyeActivity": true, "eyeWeather": true, "glimColor": "mood", "glimStyle": "classic", "glimHat": "none", "glimSize": 1.0, "glimGreets": true, "glimNotifications": false, "revealInFullscreen": true, "glimMode": "swim", "soundVolume": 0.5, "eyeStyle": "jelly", "eyeColor": "mood", "eyeSize": 1.0, "eyeGlow": true, "eyeBlink": true, "eyeMoods": true, "pillInfo": "time", "pillWidth": "regular", "pillMusic": true, "pillTimer": true, "openOn": "hover", "hoverDelay": 0.18, "closeDelay": 0.35, "haptics": true, "batterySaver": true, "restWhenIdle": true, "shelfCopy": true, "mirrorButton": true, "timeInPill": true, "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "fahrenheit": false, "careWater": 60, "careEyes": 20, "careStretch": 90, "careLate": true, 
         ])
         look = Look(rawValue: defaults.string(forKey: "look") ?? "") ?? .black
         pages = (defaults.stringArray(forKey: "pages") ?? []).compactMap(Page.init(rawValue:))
@@ -278,6 +284,8 @@ final class Settings: ObservableObject {
         glimStyle = defaults.string(forKey: "glimStyle") ?? ""
         glimHat = defaults.string(forKey: "glimHat") ?? ""
         glimSize = defaults.double(forKey: "glimSize")
+        glimGreets = defaults.bool(forKey: "glimGreets")
+        glimNotifications = defaults.bool(forKey: "glimNotifications")
         revealInFullscreen = defaults.bool(forKey: "revealInFullscreen")
         eyeStyle = defaults.string(forKey: "eyeStyle") ?? ""
         eyeColor = defaults.string(forKey: "eyeColor") ?? ""

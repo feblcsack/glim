@@ -4,7 +4,6 @@ export const OWNER = 'feblcsack';
 export const NAME = 'glim';
 export const REPO = `https://github.com/${OWNER}/${NAME}`;
 export const RELEASES = `${REPO}/releases/latest`;
-export const UPSTREAM = 'https://github.com/zickrian/isle';
 export const LINUX_INSTALL = `curl -fsSL https://raw.githubusercontent.com/${OWNER}/${NAME}/main/get.sh | bash`;
 /** Always the newest release's disk image: the asset keeps its name from release to release. */
 export const DOWNLOADS = {

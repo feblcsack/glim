@@ -87,10 +87,22 @@ struct BehaviourSettings: View {
                 Toggle("Save battery: Glim moves less on battery and only shows her eyes in Low Power Mode", isOn: $settings.batterySaver)
                 Toggle("Rest when you are away: after two minutes she dozes and nothing moves", isOn: $settings.restWhenIdle)
                 Toggle("Calm: no moving glow, no swimming", isOn: $settings.calm)
+                Toggle("Say hello while she swims", isOn: $settings.glimGreets)
             } header: {
-                Text("Battery")
+                Text("Glim")
+            }
+            Section {
+                Toggle("Bring other apps' notifications to Glim", isOn: $settings.glimNotifications)
+                if settings.glimNotifications {
+                    HStack {
+                        Button("Allow Full Disk Access…") { NotificationReader.openFullDiskAccess() }
+                        Button("Notification settings…") { NotificationReader.openNotificationSettings() }
+                    }
+                }
+            } header: {
+                Text("Notifications")
             } footer: {
-                Text("Glim follows the pointer only when it moves, and its timers run only while something counts.")
+                Text("Glim reads them from the notification log macOS keeps, on this Mac only. To stop macOS showing its own banner too, set that app's alert style to None in Notification settings.")
             }
         }
         .formStyle(.grouped)
